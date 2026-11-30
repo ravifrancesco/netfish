@@ -85,7 +85,11 @@ final class VideoEngine {
         view.setFocusable(false);
         view.setShutterBackgroundColor(Color.BLACK);
         view.setKeepContentOnPlayerReset(false);
-        if (view.getSubtitleView() != null) view.getSubtitleView().setFractionalTextSize(0.058f);
+        if (view.getSubtitleView() != null) {
+            view.getSubtitleView().setFractionalTextSize(0.058f);
+            // Only Netfish's own gap below them (placeSubtitles), not ExoPlayer's 8% on top of it.
+            view.getSubtitleView().setBottomPaddingFraction(0f);
+        }
         view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> placeSubtitles());
         http = new DefaultHttpDataSource.Factory()
                 .setUserAgent("NetfishTV/" + BuildConfig.NETFISH_VERSION)

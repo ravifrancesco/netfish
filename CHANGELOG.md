@@ -7,6 +7,15 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.11 (2026-11-29)
+
+### Fixed
+- **Subtitles sat too high on Android TV, phones and tablets:** the player added its own gap below them on top of Netfish's. They now sit just above the bottom edge (and above the controls while they show).
+- **Away from home on mobile data:** when the tunnel didn't get through, the iPhone and Android apps opened offline without trying the server's address itself (which another VPN may reach). They try it now.
+
+### Update
+- The **Android app** and the **iPhone app**. The server needs nothing new.
+
 ## 0.9.10 (2026-11-29)
 
 ### Fixed

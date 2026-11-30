@@ -203,6 +203,7 @@ final class Tunnel {
     private final List<JSONObject> notes = new ArrayList<>();
 
     synchronized void note(String text) {
+        Log.i(TAG, text);
         try {
             notes.add(new JSONObject().put("at", System.currentTimeMillis()).put("text", text));
         } catch (JSONException ignored) {

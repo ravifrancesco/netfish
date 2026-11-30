@@ -311,14 +311,27 @@ public class MainActivity extends Activity {
      * Off the main thread, one at a time (the network changing, Netfish starting and coming back all ask).
      */
     private synchronized Route route(String server, Runnable connecting) {
-        // An address that only works at home, off Wi-Fi: no use trying it (that waited seconds on mobile data).
+        // An address that only works at home, off Wi-Fi: the tunnel first (trying it waited seconds on
+        // mobile data), and the address itself only if the tunnel doesn't get through (another VPN may reach it).
         if (tunnel.onlyAway(server)) {
             tunnel.note("on mobile data: straight through the tunnel");
-        } else if (reachableDirectly(server)) {
+            Route away = throughTunnel(server, connecting);
+            if (away == Route.NONE && reachableDirectly(server)) {
+                tunnel.note("the tunnel didn't get through, the address did");
+                return Route.HOME;
+            }
+            return away;
+        }
+        if (reachableDirectly(server)) {
             if (tunnel.active()) tunnel.note("at home: the tunnel stops");
             tunnel.stop();
             return Route.HOME;
         }
+        return throughTunnel(server, connecting);
+    }
+
+    /** Away: through the tunnel when there is one, started here (`connecting` first); stopped if it doesn't get through. */
+    private Route throughTunnel(String server, Runnable connecting) {
         if (!tunnel.configured()) return Route.NONE;
         connecting.run();
         boolean wasUp = tunnel.running();

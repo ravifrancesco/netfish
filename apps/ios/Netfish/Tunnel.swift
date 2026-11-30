@@ -161,8 +161,16 @@ final class Tunnel {
 
     private func decide(_ server: URL, connecting: () -> Void) async -> Route {
         if onlyAway(server) {
+            // The tunnel first; the address itself only if the tunnel doesn't get through (another VPN may reach it).
             note("on mobile data: straight through the tunnel")
-        } else if await Server.reachable(server) {
+            let away = await throughTunnel(server, connecting: connecting)
+            if away == .none, await Server.reachable(server) {
+                note("the tunnel didn't get through, the address did")
+                return .home
+            }
+            return away
+        }
+        if await Server.reachable(server) {
             if active {
                 note("at home: the tunnel stops")
                 stop()
@@ -170,6 +178,12 @@ final class Tunnel {
             }
             return .home
         }
+        return await throughTunnel(server, connecting: connecting)
+    }
+
+    /// Away: through the tunnel when there is one, started here (`connecting` first); stopped if it
+    /// doesn't get through.
+    private func throughTunnel(_ server: URL, connecting: () -> Void) async -> Route {
         guard configured else { return .none }
         connecting()
         let started = Date()
