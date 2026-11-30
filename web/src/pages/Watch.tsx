@@ -544,6 +544,9 @@ function Player() {
     }
     if (overlayActive.current) {
       // mpv couldn't play it: fall back to the page's own player (the server converts what it must).
+      // Why, in the server's log.
+      const failed = overlayVideo.current?.error;
+      if (failed && sessionRef.current) void api.playFailed(sessionRef.current.itemId, failed.detail ?? failed.message).catch(() => undefined);
       fallbackAt.current = video.current?.currentTime ?? 0;
       overlayVideo.current?.destroy();
       overlayVideo.current = null;

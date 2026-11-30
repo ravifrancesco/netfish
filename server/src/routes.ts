@@ -498,6 +498,12 @@ export async function apiRoutes(app: FastifyInstance) {
       logItem(user, session.itemId, 'playback', (name) => `${user.name} started ${name} on ${where}: ${how}${version}${tracks ? ` · ${tracks}` : ''}`);
       return session;
     });
+    // The app's own player couldn't play a file it said it could: why (its words), for the log.
+    api.post<{ Body: { itemId?: string; detail?: string } }>('/play/failed', async (req, reply) => {
+      const detail = clean(req.body?.detail, 400).replace(/https?:\/\/\S+/gi, '…');
+      logItem(userOf(req), clean(req.body?.itemId, 64), 'playback', (name) => `${userOf(req).name}'s ${appOf(req)} couldn't play ${name} as it is: ${detail || 'no reason given'}`);
+      reply.code(204);
+    });
     // Channels (when they don't count as watching): the programme is over, the transcode can stop.
     api.post<{ Body: { playSessionId?: string; deviceId?: string } }>('/play/end', async (req, reply) => {
       const playSessionId = clean(req.body?.playSessionId, 64);

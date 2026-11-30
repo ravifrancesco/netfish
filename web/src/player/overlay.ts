@@ -17,7 +17,8 @@ export class OverlayVideo extends EventTarget {
   private loaded = false;
   private buffering = true;
   readonly textTracks: TextTrack[] = [];
-  error: { message: string } | null = null;
+  /** `detail`: the app's own reason, in English, for the server's log. */
+  error: { message: string; detail?: string } | null = null;
   private readonly stopListening: () => void;
 
   constructor(private readonly overlay: VideoOverlay) {
@@ -88,7 +89,7 @@ export class OverlayVideo extends EventTarget {
     }
     if (state.ended) {
       if (typeof state.error === 'string') {
-        this.error = { message: state.error };
+        this.error = { message: state.error, detail: typeof state.detail === 'string' ? state.detail : undefined };
         this.emit('error');
       } else if (state.finished) {
         this.emit('ended');

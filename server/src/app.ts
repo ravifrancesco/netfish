@@ -1,4 +1,3 @@
-import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import Fastify, { LogController, type FastifyError } from 'fastify';
 import cookie from '@fastify/cookie';
@@ -12,7 +11,6 @@ import { apiRoutes } from './routes';
 import { inLanguage, languageFrom, t } from './lib/i18n';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-const gzip = promisify(zlib.gzip);
 
 export async function buildApp() {
   const app = Fastify({
@@ -63,14 +61,15 @@ export async function buildApp() {
 
   // The server's answers packed small (a library page is tens of kB of text, a fraction of it
   // packed): they come much faster over mobile data and the tunnel.
-  app.addHook('onSend', async (req, reply, payload) => {
-    if (typeof payload !== 'string' || payload.length < 1500 || reply.getHeader('content-encoding')) return payload;
-    if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) return payload;
-    if (!String(reply.getHeader('content-type') ?? '').includes('json')) return payload;
+  // Not an async hook: that loses the films and pictures passed on from Jellyfin (streams).
+  app.addHook('onSend', (req, reply, payload, done) => {
+    if (typeof payload !== 'string' || payload.length < 1500 || reply.getHeader('content-encoding')) return done(null, payload);
+    if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) return done(null, payload);
+    if (!String(reply.getHeader('content-type') ?? '').includes('json')) return done(null, payload);
     reply.header('content-encoding', 'gzip');
     reply.header('vary', 'accept-encoding');
     reply.removeHeader('content-length');
-    return gzip(payload, { level: 5 });
+    zlib.gzip(payload, { level: 5 }, (err, packed) => (err ? done(err) : done(null, packed)));
   });
 
   await app.register(apiRoutes, { prefix: '/api' });

@@ -166,6 +166,7 @@ export const api = {
   offline: (itemId: string, target: 'desktop' | 'apple' | 'mp4' | 'original' = 'desktop') => call<OfflineDescriptor>(`/play/${enc(itemId)}/offline?target=${target}`),
   playSession: (itemId: string, body: PlaybackRequest) => call<PlaybackSession>(`/play/${enc(itemId)}/session`, { body }),
   progress: (report: ProgressReport, keepalive = false) => call<void>('/play/progress', { body: report, keepalive }),
+  playFailed: (itemId: string, detail: string) => call<void>('/play/failed', { body: { itemId, detail } }),
   /** A channel's programme is over: the server's work on it stops, without saying where anyone got to. */
   endPlayback: (playSessionId: string, deviceId: string) => call<void>('/play/end', { body: { playSessionId, deviceId }, keepalive: true }),
 

@@ -11,6 +11,7 @@ import android.webkit.CookieManager;
 
 import androidx.annotation.OptIn;
 import androidx.media3.common.C;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
@@ -22,6 +23,7 @@ import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlaybackException;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -135,7 +137,7 @@ final class VideoEngine {
             @Override
             public void onPlayerError(PlaybackException error) {
                 Log.w(TAG, "playback failed", error);
-                if (active) push(json("ended", true, "error", activity.getString(R.string.error_cant_play, error.getErrorCodeName())));
+                if (active) push(json("ended", true, "error", activity.getString(R.string.error_cant_play, error.getErrorCodeName()), "detail", detailOf(error)));
             }
         });
         player.addAnalyticsListener(new AnalyticsListener() {
@@ -147,6 +149,7 @@ final class VideoEngine {
             @Override
             public void onVideoDecoderInitialized(EventTime time, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
                 Log.i(TAG, "video decoder: " + decoderName);
+                videoDecoder = decoderName;
             }
         });
         view.setPlayer(player);
@@ -342,6 +345,28 @@ final class VideoEngine {
 
     private static Object seconds(long ms) {
         return ms == C.TIME_UNSET ? JSONObject.NULL : ms / 1000.0;
+    }
+
+    /** The last video decoder used (for the log, when a film doesn't play). */
+    private String videoDecoder;
+
+    /** Why a film didn't play, for Netfish's log: the player's reason, the video as it saw it, the decoder. No addresses. */
+    private String detailOf(PlaybackException error) {
+        StringBuilder s = new StringBuilder(error.getErrorCodeName());
+        if (error instanceof ExoPlaybackException) {
+            ExoPlaybackException e = (ExoPlaybackException) error;
+            Format f = e.rendererFormat;
+            if (e.type == ExoPlaybackException.TYPE_RENDERER && f != null) {
+                s.append(" · ").append(f.sampleMimeType);
+                if (f.codecs != null) s.append(' ').append(f.codecs);
+                if (f.width > 0) s.append(' ').append(f.width).append('x').append(f.height);
+                s.append(" · ").append(e.rendererName).append(": ").append(C.getFormatSupportString(e.rendererFormatSupport));
+            }
+        }
+        if (videoDecoder != null) s.append(" · decoder ").append(videoDecoder);
+        Throwable cause = error.getCause();
+        if (cause != null && cause.getMessage() != null) s.append(" · ").append(cause.getMessage().replaceAll("(?i)https?://\\S+", "…"));
+        return s.length() > 400 ? s.substring(0, 400) : s.toString();
     }
 
     private static JSONObject json(Object... pairs) {

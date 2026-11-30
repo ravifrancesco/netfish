@@ -7,6 +7,17 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.10 (2026-11-29)
+
+### Fixed
+- **Nothing played in 0.9.9** ("The stream stopped unexpectedly", on every device): packing the server's answers small also emptied the films and pictures it passes on from Jellyfin. Films play again; the answers stay small.
+
+### New
+- **Why a film didn't play as it is goes in the log:** when an app's player can't play a file it said it could (and the server steps in), the player's own reason is written, with the decoder (Android TV, phones and tablets).
+
+### Update
+- **Server**, straight away. The **Android app** for the new log line.
+
 ## 0.9.9 (2026-11-29)
 
 ### New
