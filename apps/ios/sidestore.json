@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.9.10",
+          "version": "0.9.11",
           "buildVersion": "1",
           "date": "2026-11-29",
-          "localizedDescription": "Fixed\n- Nothing played in 0.9.9 (\"The stream stopped unexpectedly\", on every device): packing the server's answers small also emptied the films and pictures it passes on from Jellyfin. Films play again; the answers stay small.\n\nNew\n- Why a film didn't play as it is goes in the log: when an app's player can't play a file it said it could (and the server steps in), the player's own reason is written, with the decoder (Android TV, phones and tablets).\n\nUpdate\n- Server, straight away. The Android app for the new log line.",
-          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.10/Netfish-ios.ipa",
-          "size": 4710162,
-          "sha256": "02fb2d3d9c4790f2fd2547c4c4765d6c59e4a0f8d87ef27be61dd3bc760f4830",
+          "localizedDescription": "Fixed\n- Subtitles sat too high on Android TV, phones and tablets: the player added its own gap below them on top of Netfish's. They now sit just above the bottom edge (and above the controls while they show).\n- Away from home on mobile data: when the tunnel didn't get through, the iPhone and Android apps opened offline without trying the server's address itself (which another VPN may reach). They try it now.\n\nUpdate\n- The Android app and the iPhone app. The server needs nothing new.",
+          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.11/Netfish-ios.ipa",
+          "size": 4710540,
+          "sha256": "c88822b0bb9ebec199d50c60812a057f3cbb61bbf1e0d95e31a68d96ee4e1610",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.9.10",
+      "version": "0.9.11",
       "versionDate": "2026-11-29",
-      "versionDescription": "Fixed\n- Nothing played in 0.9.9 (\"The stream stopped unexpectedly\", on every device): packing the server's answers small also emptied the films and pictures it passes on from Jellyfin. Films play again; the answers stay small.\n\nNew\n- Why a film didn't play as it is goes in the log: when an app's player can't play a file it said it could (and the server steps in), the player's own reason is written, with the decoder (Android TV, phones and tablets).\n\nUpdate\n- Server, straight away. The Android app for the new log line.",
-      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.10/Netfish-ios.ipa",
-      "size": 4710162,
+      "versionDescription": "Fixed\n- Subtitles sat too high on Android TV, phones and tablets: the player added its own gap below them on top of Netfish's. They now sit just above the bottom edge (and above the controls while they show).\n- Away from home on mobile data: when the tunnel didn't get through, the iPhone and Android apps opened offline without trying the server's address itself (which another VPN may reach). They try it now.\n\nUpdate\n- The Android app and the iPhone app. The server needs nothing new.",
+      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.11/Netfish-ios.ipa",
+      "size": 4710540,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
