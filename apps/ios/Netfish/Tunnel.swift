@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import UIKit
 @preconcurrency import WebKit
 
 /// Away from home: WireGuard inside the app (netfish-tunnel, apps/common/tunnel, built in as a
@@ -116,9 +117,13 @@ final class Tunnel {
     /// The address Apple's player uses for a server address while the tunnel's on (it can't use a
     /// proxy): the tunnel forwards it. The same address otherwise.
     func playable(_ url: URL) -> URL {
-        guard let port, let host = url.host, url.scheme == "http" else { return url }
+        guard let port else { return url }
+        return Self.through(url, port: port)
+    }
+
+    nonisolated static func through(_ url: URL, port: Int) -> URL {
+        guard let host = url.host, url.scheme == "http", var through = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
         let target = url.port.map { "\(host):\($0)" } ?? host
-        guard var through = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
         let path = through.percentEncodedPath.isEmpty ? "/" : through.percentEncodedPath
         through.host = "127.0.0.1"
         through.port = port
@@ -127,7 +132,8 @@ final class Tunnel {
     }
 
     /// The answer being worked out: asked again meanwhile (the network watcher reports as soon as it
-    /// starts, as Netfish opens), the same answer, not a second tunnel stopping the first.
+    /// starts, as Netfish opens), the same answer, not a second tunnel stopping the first. Waking from
+    /// sleep takes its turn here too: one check of the tunnel at a time.
     private var routing: Task<Route, Never>?
 
     /// How the server answers: directly (at home), else, away, through the tunnel when there is one,
@@ -141,9 +147,24 @@ final class Tunnel {
         return answer
     }
 
+    /// The server's address only works at home (a private one, or a home network's name) and the
+    /// phone isn't on Wi-Fi: no use trying it (that waited seconds on mobile data), the tunnel at once.
+    private func onlyAway(_ server: URL) -> Bool {
+        guard configured, let host = server.host?.lowercased() else { return false }
+        let path = network.currentPath
+        if path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet) { return false }
+        let parts = host.split(separator: ".").compactMap { Int($0) }
+        let privateIP = parts.count == 4 && (parts[0] == 10 || (parts[0] == 192 && parts[1] == 168) || (parts[0] == 172 && (16...31).contains(parts[1])))
+        let homeName = !host.contains(".") || [".local", ".lan", ".home", ".internal", ".home.arpa"].contains { host.hasSuffix($0) }
+        return privateIP || homeName
+    }
+
     private func decide(_ server: URL, connecting: () -> Void) async -> Route {
-        if await Server.reachable(server) {
+        if onlyAway(server) {
+            note("on mobile data: straight through the tunnel")
+        } else if await Server.reachable(server) {
             if active {
+                note("at home: the tunnel stops")
                 stop()
                 apply()
             }
@@ -151,33 +172,122 @@ final class Tunnel {
         }
         guard configured else { return .none }
         connecting()
+        let started = Date()
+        let wasUp = active
         guard await start() else {
+            note("away: the tunnel couldn't start (\(problem ?? "?"))")
             apply()
             return .none
         }
-        if await reachableThroughTunnel(server) {
-            apply()
-            return .away
+        return await checkUp(server, since: started, afresh: wasUp)
+    }
+
+    /// The tunnel that's up, checked. A check that fails (the network changing under it, say) is
+    /// tried again, then, if it was already up, the tunnel's started afresh once; only then stopped.
+    private func checkUp(_ server: URL, since started: Date, afresh: Bool) async -> Route {
+        if await reachableThroughTunnel(server) { return through(since: started) }
+        note("away: the tunnel doesn't get through (\(Self.took(started))): again in 2 s")
+        try? await Task.sleep(for: .seconds(2))
+        if await reachableThroughTunnel(server) { return through(since: started) }
+        if afresh {
+            note("away: still not: the tunnel started afresh")
+            stop()
+            guard await start() else {
+                note("away: the tunnel couldn't start (\(problem ?? "?"))")
+                apply()
+                return .none
+            }
+            if await reachableThroughTunnel(server) { return through(since: started) }
         }
+        note("away: the tunnel doesn't get through (\(Self.took(started))): stopped")
         stop()
         apply()
         return .none
     }
 
-    /// Back from the background: iOS may have closed the tunnel's connections while Netfish was
-    /// asleep. Started again if it doesn't get through any more.
-    func wake() async {
-        guard active, let server = Server.url, !(await reachableThroughTunnel(server)) else { return }
-        stop()
-        _ = await route(server)
+    private func through(since started: Date) -> Route {
+        note("away: through the tunnel on port \(port ?? 0) (\(Self.took(started)))")
+        apply()
+        return .away
     }
 
-    private func reachableThroughTunnel(_ server: URL) async -> Bool {
+    /// What happened to the tunnel lately, for Netfish's log: the page takes them (`tunnel.log`).
+    private(set) var notes: [[String: Any]] = []
+    /// Called when there's something new to take.
+    var onNotes: (() -> Void)?
+    func note(_ text: String) {
+        notes.append(["at": Int(Date().timeIntervalSince1970 * 1000), "text": text])
+        if notes.count > 100 { notes.removeFirst(notes.count - 100) }
+    }
+    func takeNotes() -> [[String: Any]] {
+        defer { notes = [] }
+        return notes
+    }
+    private var asleepSince: Date?
+    private static func took(_ since: Date) -> String { "\(Int(Date().timeIntervalSince(since) * 1000)) ms" }
+
+    /// Back from the background: iOS may have closed the tunnel's connections while Netfish was
+    /// asleep. They're made again where they were (the same port, so nothing reloads), then checked
+    /// (after a few minutes asleep, WireGuard takes a few seconds to greet the server again); only if
+    /// it still doesn't get through is it started afresh.
+    func wake() async {
+        endGrace()
+        defer { onNotes?() }
+        guard active, let server = Server.url else { return }
+        if let since = asleepSince {
+            let s = Int(Date().timeIntervalSince(since))
+            note("back after \(s / 60) min \(s % 60) s")
+            asleepSince = nil
+        }
+        let started = Date()
+        let woke = await Task.detached { NetfishTunnelWake() != 0 }.value
+        note(woke ? "tunnel: connections made again on port \(port ?? 0) (\(Self.took(started)))" : "tunnel: couldn't wake it")
+        // A check already under way (the network watcher, as Netfish comes back) answers for both.
+        if let routing {
+            _ = await routing.value
+            return
+        }
+        let task = Task { () -> Route in
+            if !woke {
+                stop()
+                guard await start() else {
+                    note("tunnel: couldn't start it again (\(problem ?? "?"))")
+                    apply()
+                    return .none
+                }
+            }
+            return await checkUp(server, since: started, afresh: woke)
+        }
+        routing = task
+        _ = await task.value
+        routing = nil
+    }
+
+    /// Out of sight with the tunnel up: the half minute or so iOS gives an app to finish, so a
+    /// quick look at another app doesn't put the tunnel to sleep at all.
+    private var grace: UIBackgroundTaskIdentifier = .invalid
+    func sleeping() {
+        guard active, grace == .invalid else { return }
+        asleepSince = Date()
+        note("out of sight, the tunnel up")
+        grace = UIApplication.shared.beginBackgroundTask(withName: "tunnel") { [weak self] in
+            self?.note("iOS's half minute ran out: Netfish sleeps")
+            self?.endGrace()
+        }
+    }
+    private func endGrace() {
+        guard grace != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(grace)
+        grace = .invalid
+    }
+
+    private func reachableThroughTunnel(_ server: URL, timeout: TimeInterval = 8) async -> Bool {
+        guard let port else { return false }
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 8
+        config.timeoutIntervalForRequest = timeout
         let session = URLSession(configuration: config)
         defer { session.finishTasksAndInvalidate() }
-        guard let (_, response) = try? await session.data(from: playable(server.appendingPathComponent("api/health"))) else { return false }
+        guard let (_, response) = try? await session.data(from: Self.through(server.appendingPathComponent("api/health"), port: port)) else { return false }
         return response is HTTPURLResponse
     }
 }

@@ -47,7 +47,8 @@ import { discoverPage, libraryPage, search, serviceStatus } from './services/bro
 import { screensaver } from './services/screensaver';
 import { photos } from './services/photos';
 import { allDownloads, detailsFor } from './services/downloads';
-import { homeFor } from './services/home';
+import { homeChanged, homeFor, homesChanged } from './services/home';
+import { lookAgain, notFound } from './services/notFound';
 import { titleRatings } from './services/ratings';
 import { grabRelease, grabbedKeys, searchReleases } from './services/releases';
 import { jobsFor, requestSubtitles } from './services/subtitles';
@@ -60,7 +61,7 @@ import { listDevices, listScreens, openLive, playOn } from './services/screens';
 import { channelAdmin, channelsEnabled, keyOfItem, listChannels, rebuildGuide, resetChannels, startChannels, updateChannels, watching } from './services/channels';
 import { downloadNow, freshRequested, freshStatus, keepFresh, noteChosen, removeFresh, runFresh } from './services/fresh';
 import { catalog } from './services/catalog';
-import { gb, log } from './lib/log';
+import { gb, log, logClock } from './lib/log';
 import { cleanupSuggestions, keepForGood } from './services/cleanup';
 import { playbackPrefs, setPlaybackPrefs } from './services/playbackPrefs';
 import { cancelRequest, deleteFromDisk, downloadAgain, goneKeys, removedTitles, stopDownload, storage } from './services/manage';
@@ -245,6 +246,13 @@ export async function apiRoutes(app: FastifyInstance) {
   // ---------- Signed in ----------
   await app.register(async (api) => {
     api.addHook('preHandler', requireUser);
+    // Anything someone changes (watching, their list) can change their Home; a title deleted, got or
+    // asked for, or an admin's settings, everyone's. Built again on its next visit.
+    api.addHook('onResponse', async (req) => {
+      if (req.method === 'GET' || !req.user || req.url.startsWith('/api/apps/log')) return;
+      if (req.url.startsWith('/api/admin') || req.url.startsWith('/api/title/') || req.url.startsWith('/api/requests')) homesChanged();
+      else homeChanged(req.user.id);
+    });
 
     api.get('/auth/me', async (req) => publicUser(userOf(req)));
     // Audio and subtitle settings: the person's Jellyfin ones.
@@ -345,6 +353,15 @@ export async function apiRoutes(app: FastifyInstance) {
       const [items, gone] = await Promise.all([listRequests(user, req.query.scope === 'all' ? 'all' : 'mine'), settle(goneKeys(user), new Set<string>())]);
       // Deleted from disk since: said so, rather than looking like it's on its way.
       return { items: items.map((r) => (gone.has(`${r.mediaType}-${r.tmdbId}`) ? { ...r, removed: true } : r)) };
+    });
+    // What the apps' tunnel did away from home (out of sight, back, woken or started afresh): debug lines (LOG_LEVEL=debug).
+    api.post<{ Body: { device?: string; lines?: Array<{ at?: number; text?: string }> } }>('/apps/log', async (req) => {
+      const device = ({ ios: 'iPhone', android: 'Android', darwin: 'Mac', win32: 'Windows' } as Record<string, string>)[String(req.body?.device)] ?? 'app';
+      for (const l of (req.body?.lines ?? []).slice(0, 100)) {
+        const text = String(l.text ?? '').replace(/\s+/g, ' ').slice(0, 300);
+        if (text) log.debug('apps', `${userOf(req).name}'s ${device}, ${logClock(Number(l.at) || Date.now())}: ${text}`);
+      }
+      return { ok: true };
     });
     api.post<{ Body: CreateRequest }>('/requests', async (req, reply) => {
       reply.code(201);
@@ -544,6 +561,9 @@ export async function apiRoutes(app: FastifyInstance) {
       return { ok: true, ...kept };
     });
     api.get('/admin/channels', { preHandler: requireAdmin }, async (req) => channelAdmin(userOf(req)));
+    // Couldn't find: what was asked for that nothing's been found for, and Look again.
+    api.get('/admin/not-found', { preHandler: requireAdmin }, async (req) => notFound(userOf(req)));
+    api.post<{ Body: { key?: string } }>('/admin/not-found/look', { preHandler: requireAdmin }, async (req) => lookAgain(userOf(req), clean(req.body?.key, 40) || undefined));
     api.get('/admin/channels/fresh', { preHandler: requireAdmin }, async () => freshStatus());
     api.post('/admin/channels/fresh/now', { preHandler: requireAdmin }, async () => downloadNow());
     api.post('/admin/channels/fresh/run', { preHandler: requireAdmin }, async () => {

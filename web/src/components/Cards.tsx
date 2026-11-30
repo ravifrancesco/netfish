@@ -7,6 +7,7 @@ import type { Card, Row as RowData } from '@netfish/shared';
 import { duration, titleHref } from '../lib/format';
 import { Img, Progress, StatusChip } from './ui';
 import { t } from '../i18n';
+import { isTV } from '../lib/tv';
 
 /** `markAvailable`: say which titles are on the server (search, a person's page), where not all of them are. */
 export function PosterCard({ card, showLength, markAvailable }: { card: Card; showLength?: boolean; markAvailable?: boolean }) {
@@ -126,12 +127,71 @@ export function Row({ row }: { row: RowData }) {
 
 /** `showLength`: each poster shows its length (when the list is sorted by it). */
 export function Grid({ cards, showLength, markAvailable }: { cards: Card[]; showLength?: boolean; markAvailable?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const near = useNearbyRows(box, cards.length);
   return (
-    <div className="grid">
-      {cards.map((card) => (
+    <div ref={box} className="grid">
+      {near.above > 0 && <div className="grid__room" style={{ height: near.above }} aria-hidden />}
+      {cards.slice(near.from, near.to).map((card) => (
         <PosterCard key={card.key} card={card} showLength={showLength} markAvailable={markAvailable} />
       ))}
+      {near.below > 0 && <div className="grid__room" style={{ height: near.below }} aria-hidden />}
     </div>
   );
+}
+
+/** Grids longer than this draw only the rows on screen and a few screens' worth round them. */
+const LONG = 120;
+const AROUND = 6;
+
+/**
+ * A long grid's cards near the screen (from, to) and the room kept for the rows above and below
+ * them, so a library of thousands opens at once and scrolls (and its scrollbar drags) evenly. Not
+ * on TVs: the remote moves from card to card, and every card stays there for it.
+ */
+function useNearbyRows(box: React.RefObject<HTMLDivElement | null>, count: number) {
+  const long = count > LONG && !isTV();
+  const [near, setNear] = useState({ from: 0, to: Math.min(count, 60), above: 0, below: 0 });
+  useEffect(() => {
+    const grid = box.current;
+    if (!long || !grid) return;
+    // What scrolls: a box inside the page, else the page itself (the window).
+    let scroller: HTMLElement | null = grid.parentElement;
+    while (scroller && scroller !== document.body && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    if (scroller === document.body) scroller = null;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const drawn = grid.querySelectorAll<HTMLElement>(':scope > :not(.grid__room)');
+      if (!drawn.length) return;
+      // Columns: the cards on the first drawn row; a row's height: from one row to the next.
+      const first = drawn[0].offsetTop;
+      let cols = 0;
+      while (cols < drawn.length && drawn[cols].offsetTop === first) cols++;
+      const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+      const pitch = drawn[0].offsetHeight + gap;
+      if (!cols || pitch < 20) return;
+      const rows = Math.ceil(count / cols);
+      const top = grid.getBoundingClientRect().top - (scroller ? scroller.getBoundingClientRect().top : 0);
+      const height = scroller?.clientHeight ?? window.innerHeight;
+      const firstRow = Math.max(0, Math.floor(-top / pitch) - AROUND);
+      const lastRow = Math.min(rows, Math.ceil((height - top) / pitch) + AROUND);
+      const from = firstRow * cols;
+      const to = Math.min(count, Math.max(lastRow, firstRow + 1) * cols);
+      const above = firstRow ? firstRow * pitch - gap : 0;
+      const below = lastRow < rows ? (rows - lastRow) * pitch - gap : 0;
+      setNear((n) => (n.from === from && n.to === to && n.above === above && n.below === below ? n : { from, to, above, below }));
+    };
+    const soon = () => void (frame ||= requestAnimationFrame(update));
+    update();
+    (scroller ?? window).addEventListener('scroll', soon, { passive: true });
+    window.addEventListener('resize', soon);
+    return () => {
+      cancelAnimationFrame(frame);
+      (scroller ?? window).removeEventListener('scroll', soon);
+      window.removeEventListener('resize', soon);
+    };
+  }, [box, long, count]);
+  return long ? near : { from: 0, to: count, above: 0, below: 0 };
 }
 

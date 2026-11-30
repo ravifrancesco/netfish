@@ -126,4 +126,18 @@ export default {
     'Le nuove versioni si scaricano in background e si installano quando chiudi Netfish.',
   'Auto-update failed: {problem}': 'Aggiornamento automatico non riuscito: {problem}',
   'Everyone finished it · deleted from disk {when}': 'Tutti l’hanno finita · eliminata dal disco {when}',
+  "Couldn't find": 'Non trovati',
+  'Asked for more than 6 hours ago, out already, and nothing found for it yet. Look again searches once more; what it finds shows under each.':
+    'Richiesti più di 6 ore fa, già usciti, e ancora non trovati. Cerca di nuovo li cerca un’altra volta; sotto ciascuno vedi cosa ha trovato.',
+  'Look again': 'Cerca di nuovo',
+  'Looking · one to go': 'Cerco · ne manca uno',
+  'Looking · {n} to go': 'Cerco · ne mancano {n}',
+  'Asked for by {name} {when}': 'Richiesto da {name} {when}',
+  "Radarr doesn't have it": 'Radarr non ce l’ha',
+  "Sonarr doesn't have it": 'Sonarr non ce l’ha',
+  'Found a copy: downloading': 'Trovata una copia: in download',
+  'Sonarr has every episode': 'Sonarr ha tutti gli episodi',
+  'Nobody has a copy': 'Nessuno ne ha una copia',
+  '{n} copy, none wanted': '{n} copia, non adatta',
+  '{n} copies, none wanted': '{n} copie, nessuna adatta',
 } as Record<string, string>;

@@ -367,6 +367,13 @@ func useDNS(servers []string) {
 	}
 }
 
+// listenPort: the proxy's port, when it's to be the one it had before (0: any free one).
+var listenPort int
+
+// wake: the running tunnel's connections made again where the system closed them (the iPhone,
+// after putting the app to sleep): WireGuard's own, and the proxy's, on the same port.
+var wake func() error
+
 // start: WireGuard up with this configuration, and its proxy listening on 127.0.0.1. Stopping
 // closes both.
 func start(c *config) (port int, stop func(), err error) {
@@ -405,15 +412,40 @@ func start(c *config) (port int, stop func(), err error) {
 		// Films stream: pass every byte on as it comes.
 		FlushInterval: -1,
 	}
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", listenPort))
+	if err != nil && listenPort != 0 {
+		listener, err = net.Listen("tcp", "127.0.0.1:0")
+	}
 	if err != nil {
 		dev.Close()
 		return 0, nil, err
 	}
 	go func() { _ = http.Serve(listener, t) }()
+	port = listener.Addr().(*net.TCPAddr).Port
+	var mu sync.Mutex
 	var once sync.Once
-	return listener.Addr().(*net.TCPAddr).Port, func() {
+	wake = func() error {
+		mu.Lock()
+		defer mu.Unlock()
+		_ = dev.BindUpdate()
+		if c, err := net.DialTimeout("tcp", listener.Addr().String(), time.Second); err == nil {
+			c.Close()
+			return nil
+		}
+		listener.Close()
+		l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+		if err != nil {
+			return err
+		}
+		listener = l
+		go func() { _ = http.Serve(l, t) }()
+		return nil
+	}
+	return port, func() {
 		once.Do(func() {
+			mu.Lock()
+			defer mu.Unlock()
+			wake = nil
 			listener.Close()
 			dev.Close()
 		})
@@ -423,6 +455,7 @@ func start(c *config) (port int, stop func(), err error) {
 func main() {
 	dns := flag.String("dns", "", "the device's DNS servers, comma separated")
 	check := flag.Bool("check", false, "only check the configuration")
+	flag.IntVar(&listenPort, "port", 0, "the proxy's port, the one it had before (started again)")
 	flag.Parse()
 	if servers := list(*dns); len(servers) > 0 {
 		useDNS(servers)

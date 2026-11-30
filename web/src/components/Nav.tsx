@@ -11,6 +11,7 @@ import { Logo } from './Logo';
 import { TogetherPill } from './Together';
 import { CastButton } from './PlayOn';
 import { t } from '../i18n';
+import { forgetPages } from '../lib/keep';
 
 function useActiveDownloads() {
   const { data: config } = useConfig();
@@ -93,6 +94,7 @@ function ProfileMenu({ user }: { user: User }) {
   const logout = useMutation({
     mutationFn: api.logout,
     onSettled: () => {
+      forgetPages();
       qc.clear();
       qc.setQueryData(['me'], null);
     },

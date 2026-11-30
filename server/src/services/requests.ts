@@ -84,6 +84,7 @@ export async function listRequests(user: SessionUser, scope: 'mine' | 'all'): Pr
       id: r.id,
       mediaType: r.type,
       tmdbId,
+      tvdbId: r.media.tvdbId,
       title: info?.title ?? `TMDB #${tmdbId}`,
       year: info?.year,
       poster: info?.poster,

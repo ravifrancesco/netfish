@@ -13,6 +13,10 @@ import androidx.webkit.ProxyConfig;
 import androidx.webkit.ProxyController;
 import androidx.webkit.WebViewFeature;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -55,6 +59,8 @@ final class Tunnel {
     private volatile String host;
     private volatile boolean active;
     private volatile String problem;
+    /** The server it's up for (to start it again as it was). */
+    private volatile String server;
 
     Tunnel(Context context, SharedPreferences prefs) {
         this.context = context.getApplicationContext();
@@ -104,9 +110,11 @@ final class Tunnel {
     }
 
     /** Runs the tunnel with this configuration; its first line ("PORT n", "OK", "ERROR …"), or null if none came in time. */
-    private String launch(String config, boolean check) throws IOException {
+    private String launch(String config, boolean check, int reuse) throws IOException {
         List<String> command = new ArrayList<>(List.of(binary(), "-dns", dns()));
         if (check) command.add("-check");
+        // Started again: on the port it had, so the page and the player carry on through it.
+        if (!check && reuse > 0) command.addAll(List.of("-port", String.valueOf(reuse)));
         Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
         Writer in = new OutputStreamWriter(p.getOutputStream(), StandardCharsets.UTF_8);
         in.write(config);
@@ -139,7 +147,7 @@ final class Tunnel {
     /** A configuration, checked by the tunnel itself and kept: null, or what's wrong with it. */
     String save(String config) {
         try {
-            String said = launch(config, true);
+            String said = launch(config, true, 0);
             if (said == null) return "the tunnel didn't answer";
             if (!said.equals("OK")) return said.replaceFirst("^ERROR ", "");
         } catch (IOException e) {
@@ -158,14 +166,19 @@ final class Tunnel {
     /** Up (or already up) for this server: true once its proxy listens. Off the main thread. */
     synchronized boolean start(String server) {
         if (active && process != null && alive(process)) return true;
+        // The port it had last time, when it's free: the page's proxy and the player's addresses stay as they were.
+        int was = port;
         stop();
         String config = prefs.getString(KEY, null);
         if (config == null) return false;
         host = Uri.parse(server).getHost();
+        this.server = server;
         try {
-            String said = launch(config, false);
+            long began = System.currentTimeMillis();
+            String said = launch(config, false, was);
             if (said != null && said.startsWith("PORT ")) {
                 port = Integer.parseInt(said.substring(5).trim());
+                note((was > 0 ? "tunnel: started again" + (port == was ? " on the same port " : " on another port ") : "tunnel: started on port ") + port + " (" + (System.currentTimeMillis() - began) + " ms)");
                 active = true;
                 problem = null;
                 return true;
@@ -184,6 +197,49 @@ final class Tunnel {
         if (process != null) process.destroy();
         process = null;
         input = null;
+    }
+
+    /** What happened to the tunnel lately, for Netfish's log: the page takes them (tunnelLog). */
+    private final List<JSONObject> notes = new ArrayList<>();
+
+    synchronized void note(String text) {
+        try {
+            notes.add(new JSONObject().put("at", System.currentTimeMillis()).put("text", text));
+        } catch (JSONException ignored) {
+            // can't happen
+        }
+        while (notes.size() > 100) notes.remove(0);
+    }
+
+    synchronized JSONArray takeNotes() {
+        JSONArray all = new JSONArray(notes);
+        notes.clear();
+        return all;
+    }
+
+    /** The server's address only works at home (a private one, or a home network's name) and the phone isn't on Wi-Fi. */
+    boolean onlyAway(String server) {
+        if (!configured()) return false;
+        String host = Uri.parse(server).getHost();
+        if (host == null) return false;
+        host = host.toLowerCase(java.util.Locale.ROOT);
+        ConnectivityManager networks = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        android.net.NetworkCapabilities caps = networks == null ? null : networks.getNetworkCapabilities(networks.getActiveNetwork());
+        if (caps == null || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) return false;
+        boolean privateIp = host.matches("^(10\\.\\d+|192\\.168|172\\.(1[6-9]|2\\d|3[01]))\\.\\d+\\.\\d+$");
+        boolean homeName = !host.contains(".") || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home") || host.endsWith(".internal") || host.endsWith(".home.arpa");
+        return privateIp || homeName;
+    }
+
+    /** Up, and its program still running (Android ends apps' helper programs in the background). */
+    synchronized boolean running() {
+        return active && process != null && alive(process);
+    }
+
+    /** Ended while Netfish was in the background: started again as it was (same port). Off the main thread. */
+    boolean revive() {
+        String s = server;
+        return s != null && start(s);
     }
 
     private static boolean alive(Process p) {

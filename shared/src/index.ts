@@ -140,6 +140,8 @@ export interface HomeResponse {
   /** Always from the library; with what Play starts (a show's next episode). */
   hero?: Card & { tagline?: string; play?: { itemId: string; label: string; progress?: number } };
   rows: Row[];
+  /** A newer Home is being made: ask again shortly. */
+  stale?: boolean;
 }
 
 export interface Person {
@@ -569,6 +571,7 @@ export interface RequestItem {
   id: number;
   mediaType: MediaType;
   tmdbId: number;
+  tvdbId?: number;
   title: string;
   year?: number;
   poster?: string;
@@ -587,6 +590,42 @@ export interface RequestItem {
   removed?: boolean;
   /** Netfish asked for it by itself: the next season of a show this person is watching. */
   automatic?: boolean;
+}
+
+/** Couldn't find (Settings, admins): asked for, approved and out, with nothing found for hours. */
+export interface NotFoundItem {
+  key: string;
+  mediaType: MediaType;
+  tmdbId: number;
+  tvdbId?: number;
+  title: string;
+  year?: number;
+  poster?: string;
+  requestedBy: string;
+  /** When it was asked for (ISO). */
+  since: string;
+  seasons?: number[];
+  /** What looking again last found. */
+  look?: NotFoundLook;
+}
+
+export interface NotFoundLook {
+  at: number;
+  /** Copies the indexers had, and how many of them Radarr or Sonarr would take. */
+  copies: number;
+  wanted: number;
+  /** Why the rest weren't taken (Radarr's or Sonarr's words), the commonest first. */
+  reasons: Array<{ why: string; n: number }>;
+  /** Radarr or Sonarr doesn't have the title at all. */
+  unknown?: 'radarr' | 'sonarr';
+  /** Sonarr has every episode asked for: nothing to look for (Jellyfin hasn't them yet). */
+  allThere?: boolean;
+}
+
+export interface NotFoundResponse {
+  items: NotFoundItem[];
+  /** Keys still to look again for. */
+  looking: string[];
 }
 
 export interface RequestsResponse {

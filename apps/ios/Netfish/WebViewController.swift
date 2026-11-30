@@ -68,8 +68,13 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         // Away from home: downloads through the tunnel too, while it's on.
         Tunnel.shared.onChange = { [weak self] in self?.store.tunnelPort = Tunnel.shared.port }
         Tunnel.shared.watchNetwork()
+        // What the tunnel did, for Netfish's log: the page takes it when told.
+        Tunnel.shared.onNotes = { [weak self] in self?.web.evaluateJavaScript("window.__netfishTunnelLog && window.__netfishTunnelLog()") }
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in await Tunnel.shared.wake() }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in Tunnel.shared.sleeping() }
         }
         NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in if let view = self?.view { Levels.restore(view) } }

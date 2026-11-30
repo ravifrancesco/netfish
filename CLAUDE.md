@@ -33,7 +33,8 @@ Notes for anyone (person or AI assistant) working on Netfish's code.
 
 - **Text:** every string the user sees goes through `t()` / `tn()` (keyed by the English text), with the Italian in `web/src/i18n/it/*.ts` (server: `server/src/lib/i18n.ts`). Plain, short sentences; no jargon.
 - **Explanations only in Settings.** Cards, pages, buttons and tooltips state facts ("On its way", "12 min left"), never how things work. Settings may explain.
-- **The log is for people:** one readable line per event, in the household's time zone (`2026-10-22 21:04:05  info   new titles   Grabbed …`). Never write tokens, keys or passwords to it. `LOG_LEVEL` sets how much is written.
+- **The log is for people:** one readable line per event, in the household's time zone (`2026-10-22 21:04:05  info   new titles   Grabbed …`). Never write tokens, keys or passwords to it. `LOG_LEVEL` sets how much is written; `debug` adds a line per request and what the apps' tunnels did (`apps`).
+- **Opening fast:** each person's Home is kept on the server (`server/src/lib/kept.ts`, `cache/home.json`) and made again in the background; the apps keep the pages they showed on the device (`web/src/lib/keep.ts`). JSON answers go out gzipped.
 - Keep things minimal. Match the surrounding code's style and comment density.
 - Commit messages: "Netfish X.Y.Z" followed by short bullets. No "#N" issue references in commit messages.
 
@@ -44,7 +45,7 @@ Notes for anyone (person or AI assistant) working on Netfish's code.
 - `npm run dev:mock` runs the mock services, the server against them and the web dev server. Mock users: demo/demo, sam/sam, admin/admin.
   - Mock switches: `MOCK_MORE_FRESH=1` (more well-liked titles nobody has), `MOCK_EMPTY_FIRST_SEARCH=1` (the first search finds nothing), `MOCK_FORCED` (forced subtitle tracks), `MOCK_EMPTY` (empty deleted shows).
   - Stop the mock with `pkill -f "tsx dev/mock.ts"`. Killing whatever listens on port 7700 also kills a Netfish server connected to it.
-- `npm run typecheck` checks server and web.
+- `npm run typecheck` checks server and web; `npm run check:i18n` lists any text without Italian (web and server).
 - **Develop against the mock** (and each service's open-source code), never against a real household's server.
 - **Never test as a real installed app or touch its data.** Use the Mac self-test build (`apps/mac/build.sh --selftest`) and the Android debug app (`app.netfish.tv.debug`). Test servers set `NETFISH_DATA_DIR` (and `NETFISH_DATA` on Windows) to a scratch folder.
 - A running Netfish server only serves the web files that existed when it started: restart it after `npm run build`.

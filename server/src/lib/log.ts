@@ -61,6 +61,9 @@ export const log = {
 /** A time in the log: "2026-10-24 02:00" (the household's time). */
 export const logTime = (at: number) => stamp(new Date(at)).slice(0, 16);
 
+/** A time of day in the log: "21:04:05" (the household's time). */
+export const logClock = (at: number) => stamp(new Date(at)).slice(11, 19);
+
 /** Sizes in the log: "2.6 GB". */
 export const gb = (bytes: number | undefined) => (bytes ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : '? GB');
 

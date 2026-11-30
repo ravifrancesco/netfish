@@ -308,18 +308,45 @@ public class MainActivity extends Activity {
     /**
      * How the server answers: directly (at home), else, away, through the tunnel when there is one,
      * started here (`connecting` first). A tunnel that isn't needed (or doesn't get through) stops.
-     * Off the main thread.
+     * Off the main thread, one at a time (the network changing, Netfish starting and coming back all ask).
      */
-    private Route route(String server, Runnable connecting) {
-        if (reachableDirectly(server)) {
+    private synchronized Route route(String server, Runnable connecting) {
+        // An address that only works at home, off Wi-Fi: no use trying it (that waited seconds on mobile data).
+        if (tunnel.onlyAway(server)) {
+            tunnel.note("on mobile data: straight through the tunnel");
+        } else if (reachableDirectly(server)) {
+            if (tunnel.active()) tunnel.note("at home: the tunnel stops");
             tunnel.stop();
             return Route.HOME;
         }
         if (!tunnel.configured()) return Route.NONE;
         connecting.run();
+        boolean wasUp = tunnel.running();
         if (tunnel.start(server) && reachable(server)) return Route.AWAY;
+        if (tunnel.running()) {
+            // A check that fails (the network changing under it, say) is tried again, then, if it was
+            // already up, the tunnel's started afresh once (on the same port); only then stopped.
+            tunnel.note("away: the tunnel doesn't get through: again in 2 s");
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            if (reachable(server)) return Route.AWAY;
+            if (wasUp) {
+                tunnel.note("away: still not: the tunnel started afresh");
+                tunnel.stop();
+                if (tunnel.start(server) && reachable(server)) return Route.AWAY;
+            }
+            tunnel.note("away: the tunnel doesn't get through: stopped");
+        }
         tunnel.stop();
         return Route.NONE;
+    }
+
+    /** The page takes what the tunnel did, for Netfish's log. */
+    private void tunnelLogToPage() {
+        web.evaluateJavascript("window.__netfishTunnelLog&&window.__netfishTunnelLog()", null);
     }
 
     /** The network changed: the tunnel on or off for it, the page following. */
@@ -555,9 +582,41 @@ public class MainActivity extends Activity {
         pauseAll();
     }
 
+    /** When Netfish went out of sight (for the log: how long it was away). */
+    private long hiddenAt;
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (tunnel == null) return;
+        if (hiddenAt > 0 && tunnel.active()) {
+            long s = (System.currentTimeMillis() - hiddenAt) / 1000;
+            tunnel.note("back after " + (s / 60) + " min " + (s % 60) + " s" + (tunnel.running() ? ", the tunnel still running" : ", the tunnel's program had ended"));
+        }
+        hiddenAt = 0;
+        // The tunnel may have been ended while Netfish was in the background (Android ends apps' helper
+        // programs then): started again where it was, so the page carries on without reconnecting.
+        if (tunnel.active() && !tunnel.running()) {
+            new Thread(() -> {
+                boolean back = tunnel.revive();
+                if (!back) tunnel.note("tunnel: couldn't start it again");
+                runOnUiThread(() -> {
+                    if (back) tunnel.applyToPage(() -> {});
+                    tunnelLogToPage();
+                });
+            }, "netfish-tunnel-revive").start();
+        } else {
+            tunnelLogToPage();
+        }
+    }
+
     @Override
     protected void onStop() {
         super.onStop();
+        if (tunnel != null && tunnel.active()) {
+            hiddenAt = System.currentTimeMillis();
+            tunnel.note("out of sight, the tunnel up");
+        }
         // The small window closed: the film stops with it.
         pauseAll();
     }
@@ -986,6 +1045,13 @@ public class MainActivity extends Activity {
                 boolean up = route(server, () -> {}) != Route.NONE;
                 runOnUiThread(() -> tunnel.applyToPage(() -> web.evaluateJavascript("window.__netfishReach&&window.__netfishReach(" + up + ")", null)));
             }, "netfish-check").start();
+        }
+
+        /** What the tunnel did lately, for Netfish's log (JSON: [{at, text}]). */
+        @JavascriptInterface
+        public String tunnelLog() {
+            if (!fromServer()) return "[]";
+            return tunnel.takeNotes().toString();
         }
 
         /** Away from home (Settings): whether a tunnel is set up and in use, never its configuration. */

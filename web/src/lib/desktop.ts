@@ -127,7 +127,22 @@ export interface TunnelBridge {
   /** "" once kept, else what's wrong with the configuration. Never given back once kept. */
   save: (config: string) => Promise<string>;
   remove: () => Promise<void>;
+  /** What the tunnel did lately, for the server's log (iPhone and Android apps from 0.9.9 on): taken once. */
+  log?: () => Promise<TunnelNote[]>;
 }
+
+export interface TunnelNote {
+  at: number;
+  text: string;
+}
+
+/** The app has more of what its tunnel did to give (window.__netfishTunnelLog). */
+export function onTunnelLog(callback: () => void): () => void {
+  tunnelLogListeners.add(callback);
+  (window as { __netfishTunnelLog?: () => void }).__netfishTunnelLog = () => tunnelLogListeners.forEach((cb) => cb());
+  return () => void tunnelLogListeners.delete(callback);
+}
+const tunnelLogListeners = new Set<() => void>();
 
 /** Chromecast, through the Android app. */
 export interface CastBridge {
@@ -253,6 +268,7 @@ interface AndroidNative {
   tunnelStatus?(): string;
   tunnelSave?(config: string): string;
   tunnelRemove?(): void;
+  tunnelLog?(): string;
   videoProfile?(): string;
   videoLoad?(request: string): void;
   videoCommand?(name: string, value: string): void;
@@ -379,6 +395,7 @@ function androidBridge(): DesktopBridge | undefined {
           status: async () => JSON.parse(native.tunnelStatus!() || '{}') as TunnelStatus,
           save: async (config) => native.tunnelSave!(config),
           remove: async () => native.tunnelRemove!(),
+          log: native.tunnelLog ? async () => JSON.parse(native.tunnelLog!() || '[]') as TunnelNote[] : undefined,
         }
       : undefined,
     // Phones and tablets: downloads, saved as MP4 for Android's player.

@@ -6,6 +6,7 @@ import type { DownloadDetail, PlaybackPrefs, ServerSettings, SubtitleMode } from
 import { api } from '../api';
 import { Connections } from '../components/Connections';
 import { Storage } from '../components/Storage';
+import { NotFound } from '../components/NotFound';
 import { KeepUpSetting, ShowsUpkeep } from '../components/KeepUp';
 import { AppUpdate, InstallExpiry } from '../components/AppUpdate';
 import { Devices } from '../components/Devices';
@@ -23,6 +24,7 @@ import { bytes } from '../lib/format';
 import { defaultScreenName, savedScreenName, setScreenName } from '../lib/screens';
 import { onMobileData, setPrefs, usePrefs } from '../lib/prefs';
 import { LANGUAGES, languageSetting, setLanguage, t, tn, type Language } from '../i18n';
+import { forgetPages } from '../lib/keep';
 
 const BITRATES = [
   { value: 0, label: t('Best available (home network)') },
@@ -294,6 +296,7 @@ export default function Settings() {
   const logout = useMutation({
     mutationFn: api.logout,
     onSettled: () => {
+      forgetPages();
       qc.clear();
       qc.setQueryData(['me'], null);
     },
@@ -457,6 +460,8 @@ export default function Settings() {
           <Connections />
         </section>
       )}
+
+      {me?.isAdmin && config?.features.requests && <NotFound />}
 
       {me?.isAdmin && config?.features.downloads && (
         <section className="panel" id="storage">

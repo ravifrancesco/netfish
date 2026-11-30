@@ -45,7 +45,7 @@ export function languageName(code: string, english: string): string {
   }
 }
 
-const IT: Record<string, string> = {
+export const IT: Record<string, string> = {
   // Sign-in and access
   'Please sign in': 'Accedi per continuare',
   'Admins only': 'Solo per gli amministratori',

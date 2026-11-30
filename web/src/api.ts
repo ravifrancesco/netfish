@@ -1,4 +1,5 @@
 import type {
+  NotFoundResponse,
   PlaybackPrefs,
   ScreensaverResponse,
   PhotosPage,
@@ -109,6 +110,7 @@ export const api = {
   me: () => call<User>('/auth/me'),
   login: (body: LoginRequest) => call<{ user: User }>('/auth/login', { body }),
   logout: () => call<{ ok: true }>('/auth/logout', { method: 'POST' }),
+  appLog: (device: string, lines: Array<{ at: number; text: string }>) => call<{ ok: boolean }>('/apps/log', { body: { device, lines } }),
   profiles: () => call<ProfilesResponse>('/profiles'),
   switchProfile: (userId: string, pin?: string) => call<User>('/profiles/switch', { body: { userId, pin } }),
   removeProfile: (userId: string) => call<{ ok: true }>(`/profiles/${enc(userId)}`, { method: 'DELETE' }),
@@ -228,5 +230,7 @@ export const api = {
   removed: (type: MediaType, sort = 'added') => call<{ items: Card[] }>(`/library/removed?type=${type}&sort=${encodeURIComponent(sort)}`),
   storage: () => call<StorageInfo>('/admin/storage'),
   cleanup: () => call<{ items: CleanupSuggestion[] }>('/admin/cleanup'),
+  notFound: () => call<NotFoundResponse>('/admin/not-found'),
+  lookAgain: (key?: string) => call<NotFoundResponse>('/admin/not-found/look', { body: { key } }),
   keepForGood: (key: string) => call<{ ok: true }>('/admin/cleanup/keep', { body: { key } }),
 };

@@ -25,6 +25,7 @@ enum Bridge {
           status: () => call('tunnelStatus'),
           save: (config) => call('tunnelSave', config),
           remove: () => call('tunnelRemove'),
+          log: () => call('tunnelLog'),
         },
     """ : ""
 
@@ -135,6 +136,7 @@ final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
             return await Tunnel.shared.route(server) != .none
         // Away from home (Settings, the server's pages only): never the configuration itself back
         case "tunnelStatus": return Tunnel.shared.status
+        case "tunnelLog": return Tunnel.shared.takeNotes()
         case "tunnelSave":
             guard !local else { throw Problem(L("Not allowed here")) }
             return await Tunnel.shared.save(args as? String ?? "") ?? ""

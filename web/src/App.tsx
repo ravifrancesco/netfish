@@ -1,7 +1,8 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ApiError, setUnauthorizedHandler } from './api';
+import { ApiError, api, setUnauthorizedHandler } from './api';
+import { desktop, onTunnelLog } from './lib/desktop';
 import { Nav } from './components/Nav';
 import { Splash, shouldShowSplash } from './components/Splash';
 import { PageLoader, ToastProvider } from './components/ui';
@@ -22,6 +23,7 @@ import { JoinRoom } from './components/Together';
 import { useLive } from './lib/together';
 import { useOfflineAware } from './lib/offline';
 import { usePreload } from './lib/preload';
+import { keepPages } from './lib/keep';
 import { CastBar, RemoteBar } from './components/PlayOn';
 import { forgetPicked, ProfilePicker, useProfiles, wasPicked } from './components/ProfilePicker';
 
@@ -70,8 +72,26 @@ function AddProfile() {
   return <Login adding again={again} onCancel={() => navigate('/profiles', { replace: true })} onDone={() => navigate('/', { replace: true })} />;
 }
 
+/** What the app's tunnel did away from home, into Netfish's log (the app says when there's more). */
+function useTunnelLog(userId: string) {
+  useEffect(() => {
+    const app = desktop();
+    const take = app?.tunnel?.log;
+    if (!take) return;
+    const pass = async () => {
+      const lines = await take().catch(() => undefined);
+      if (lines?.length) await api.appLog(app.platform, lines).catch(() => undefined);
+    };
+    void pass();
+    return onTunnelLog(() => void pass());
+  }, [userId]);
+}
+
 function Shell({ user }: { user: NonNullable<ReturnType<typeof useMe>['data']> }) {
   const { pathname } = useLocation();
+  const qc = useQueryClient();
+  // The apps open on the pages as they were last time, for this person.
+  useLayoutEffect(() => keepPages(qc, user.id), [qc, user.id]);
   useReadyNotifications(user.id);
   useTogetherNotifications(user.id);
   // The players (a film, a channel) and the profile picker fill the screen without the menu bar.
@@ -82,6 +102,7 @@ function Shell({ user }: { user: NonNullable<ReturnType<typeof useMe>['data']> }
   useOfflineAware();
   // The rest of the menu, ready before it's opened.
   usePreload();
+  useTunnelLog(user.id);
   return (
     <>
       <ScrollToTop />

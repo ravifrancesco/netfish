@@ -17,7 +17,9 @@ import { householdFavourites, noteWatched, syncHousehold } from './household';
 import { peopleRows, rankPicks, tasteOf, type PeopleRows, type Seed, type Taste } from './taste';
 import { playTarget } from './titles';
 import { suggestedFor } from './suggestarr';
-import { t } from '../lib/i18n';
+import { lang, t } from '../lib/i18n';
+import { MINUTE } from '../lib/cache';
+import { keptAnswers } from '../lib/kept';
 import { getSettings } from '../settings';
 
 const EMPTY: JfItemsResult = { Items: [], TotalRecordCount: 0 };
@@ -229,13 +231,26 @@ const MIN_SPLIT = 4;
 
 const playable = (c: Card) => c.status === 'available' || c.status === 'partial';
 
+// Each person's Home, kept on disk so it opens at once (even after a restart): built again in the
+// background once it's a minute old or something of theirs changed. The page asks again while it is.
+const homes = keptAnswers<HomeResponse>('home', () => MINUTE);
+const LANGUAGES = ['en', 'it'];
+
+/** Something of someone's changed (watched, asked for, their list): their Home is built again on its next visit. */
+export const homeChanged = (userId: string) => LANGUAGES.forEach((l) => homes.outdate(`${userId}:${l}`));
+/** Something everyone's Home depends on changed (settings, connections). */
+export const homesChanged = () => homes.outdateAll();
+
 /**
  * Home, or with the Discover tab on (an admin's choice) one half of it: Home keeps what's in the
  * library, ready to play; Discover gets everything else (to request, on its way, coming soon).
  */
 export async function homeFor(user: SessionUser, part: 'home' | 'discover'): Promise<HomeResponse> {
-  const whole = await buildHome(user);
-  if (!getSettings().discoverTab || !has.seerr()) return part === 'home' ? whole : { rows: [] };
+  const key = `${user.id}:${lang()}`;
+  const kept = await homes(key, () => buildHome(user));
+  const stale = homes.looking(key) ? { stale: true } : {};
+  const whole = { ...kept, ...stale };
+  if (!getSettings().discoverTab || !has.seerr()) return part === 'home' ? whole : { rows: [], ...stale };
   const mine = part === 'home';
   const rows = whole.rows.flatMap((row): Row[] => {
     if (LIBRARY_ROWS.has(row.id)) return mine ? [row] : [];
@@ -243,12 +258,12 @@ export async function homeFor(user: SessionUser, part: 'home' | 'discover'): Pro
     const items = row.items.filter((c) => playable(c) === mine);
     return items.length >= MIN_SPLIT ? [{ ...row, items }] : [];
   });
-  if (mine) return { hero: whole.hero, rows };
+  if (mine) return { hero: whole.hero, rows, ...stale };
   // Discover's big picture: something well liked to request, from its first rows.
   const pool = rows
     .flatMap((r) => r.items)
     .filter((c, i, all) => c.status === 'none' && c.backdrop && c.overview && all.findIndex((x) => x.key === c.key) === i)
     .slice(0, 8);
-  return { hero: pool.length ? pool[Math.floor(Math.random() * pool.length)] : undefined, rows };
+  return { hero: pool.length ? pool[Math.floor(Math.random() * pool.length)] : undefined, rows, ...stale };
 }
 

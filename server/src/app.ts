@@ -1,3 +1,5 @@
+import { promisify } from 'node:util';
+import zlib from 'node:zlib';
 import Fastify, { LogController, type FastifyError } from 'fastify';
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
@@ -10,18 +12,24 @@ import { apiRoutes } from './routes';
 import { inLanguage, languageFrom, t } from './lib/i18n';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const gzip = promisify(zlib.gzip);
 
 export async function buildApp() {
   const app = Fastify({
     // Readable lines in the container log, like Netfish's own (lib/log).
     logger: { level: config.logLevel, stream: fastifyLogStream },
-    // One line per request is noise on a home server; errors and warnings still get logged.
-    logController: new LogController({ disableRequestLogging: config.logLevel !== 'debug' }),
+    // Fastify's own lines say nothing a person can use: requests get Netfish's own line (below).
+    logController: new LogController({ disableRequestLogging: true }),
     trustProxy: config.trustProxy,
     bodyLimit: 1024 * 1024,
   });
 
   await app.register(cookie);
+
+  // With LOG_LEVEL=debug, a line for each request: what was asked (never what's after the "?", where
+  // keys go), the answer and how long it took.
+  if (config.logLevel === 'debug')
+    app.addHook('onResponse', async (req, reply) => log.debug('requests', `${req.method} ${req.url.split('?')[0]} ${reply.statusCode} (${Math.round(reply.elapsedTime)} ms)`));
 
   // Everything a request produces for people comes out in its language (see lib/i18n).
   app.addHook('onRequest', (req, _reply, done) => {
@@ -51,6 +59,18 @@ export async function buildApp() {
     const json = (req.headers['content-type'] ?? '').includes('application/json');
     if (json || req.headers['x-netfish'] || req.headers.authorization?.startsWith('Bearer ')) return;
     throw new HttpError(403, 'Missing X-Netfish header');
+  });
+
+  // The server's answers packed small (a library page is tens of kB of text, a fraction of it
+  // packed): they come much faster over mobile data and the tunnel.
+  app.addHook('onSend', async (req, reply, payload) => {
+    if (typeof payload !== 'string' || payload.length < 1500 || reply.getHeader('content-encoding')) return payload;
+    if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) return payload;
+    if (!String(reply.getHeader('content-type') ?? '').includes('json')) return payload;
+    reply.header('content-encoding', 'gzip');
+    reply.header('vary', 'accept-encoding');
+    reply.removeHeader('content-length');
+    return gzip(payload, { level: 5 });
   });
 
   await app.register(apiRoutes, { prefix: '/api' });

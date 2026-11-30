@@ -7,6 +7,23 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.9 (2026-11-29)
+
+### New
+- **Couldn't find** (Settings, for admins): what people asked for that's out already but hasn't been found in 6 hours. **Look again** searches once more, and each title shows what came back: nobody has a copy, or copies none of which Radarr or Sonarr would take, and why.
+
+### Changed
+- **Away from home, steadier on iPhone and Android:** back from the background, the tunnel carries on where it was (same port, nothing reloads) instead of starting again; a check that fails is tried again, and the tunnel restarted once, before it's switched off. On Android, a tunnel the system ended in the background starts again by itself.
+- **On mobile data, straight through the tunnel:** an address that only works at home isn't tried first (that took a few seconds).
+- **Home opens at once,** even after the server restarts: each person's Home is kept on the server and made again in the background.
+- **The apps open on the pages as they were last time** (Home, the library, the guide, the titles seen lately), and bring them up to date as the server answers.
+- **Faster over mobile data:** the server's answers are packed small (Home to about a tenth).
+- **Long libraries scroll smoothly on phones and computers:** only the posters near the screen are drawn.
+- **The log** (`LOG_LEVEL=debug`): one line for each request, and what the apps' tunnel did away from home.
+
+### Update
+- **Server**, the **iPhone app** and the **Android app**.
+
 ## 0.9.8 (2026-11-27)
 
 ### Fixed

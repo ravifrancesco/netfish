@@ -1217,6 +1217,10 @@ p {
 .grid .card {
   flex: none;
 }
+/* A long grid: room kept for the rows not drawn (off screen). */
+.grid__room {
+  grid-column: 1 / -1;
+}
 /* Deleted from disk to save space: after the library, apart, greyed out (still opens). */
 .library__gone {
   margin-top: clamp(36px, 5vw, 64px);
