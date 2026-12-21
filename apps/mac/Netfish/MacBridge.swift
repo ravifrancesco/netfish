@@ -23,8 +23,8 @@ final class MacBridge: NSObject, WKScriptMessageHandlerWithReply {
       window.netfishDesktop = {
         platform: 'darwin',
         version: '\(version)',
-        // Downloads are played by the downloads page (Safari's engine): MP4.
-        offlineFormat: 'apple',
+        // Downloads are the files as they are, played by mpv like everything else (nothing converted).
+        offlineFormat: 'original',
         changeServer: () => { call('changeServer'); },
         connect: (input) => call('connect', input),
         currentServer: () => call('currentServer'),
@@ -220,15 +220,24 @@ final class MacBridge: NSObject, WKScriptMessageHandlerWithReply {
         // Playback in mpv
         case "videoProfile": return MacBridge.profile
         case "videoLoad":
-            guard let request = args as? [String: Any], let urlString = request["url"] as? String, let url = URL(string: urlString), Server.owns(url) else {
+            guard let request = args as? [String: Any], let urlString = request["url"] as? String, let url = URL(string: urlString) else {
                 throw Problem(L("Nothing to play"))
             }
-            let cookie = await window.cookieHeader(for: url)
             let audio = (request["audio"] as? [String: Any])?["position"] as? Int
             let subtitles = request["subtitles"] as? [String: Any]
             let subtitle = (subtitles?["mode"] as? String) == "on" ? ((subtitles?["position"] as? Int).map(String.init) ?? "auto") : "no"
             let external = (request["externalSubtitles"] as? [[String: Any]] ?? []).compactMap { $0["url"] as? String }
-            window.player.load(url: urlString, start: request["startSeconds"] as? Double ?? 0, cookie: cookie, audio: audio, subtitle: subtitle, external: external)
+            let start = request["startSeconds"] as? Double ?? 0
+            if url.scheme == LocalScheme.scheme {
+                // A download: mpv opens the file itself, with its subtitle files.
+                guard let file = store.file(at: url) else { throw Problem(L("This download isn't on this Mac any more")) }
+                let files = external.compactMap { URL(string: $0).flatMap(store.file(at:))?.path }
+                window.player.load(url: file.path, start: start, cookie: "", audio: audio, subtitle: subtitle, external: files)
+                return nil
+            }
+            guard Server.owns(url) else { throw Problem(L("Nothing to play")) }
+            let cookie = await window.cookieHeader(for: url)
+            window.player.load(url: urlString, start: start, cookie: cookie, audio: audio, subtitle: subtitle, external: external)
             return nil
         case "videoCommand":
             let command = args as? [String: Any] ?? [:]

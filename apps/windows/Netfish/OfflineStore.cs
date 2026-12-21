@@ -386,7 +386,7 @@ sealed class OfflineStore
         }
         catch (Exception e)
         {
-            error = e is Problem ? e.Message : L("The download stopped. Try again when you're on your home network.");
+            error = e is Problem ? e.Message : L("The download stopped. Press Retry to try again.");
         }
         finally
         {

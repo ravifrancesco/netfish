@@ -95,7 +95,9 @@ export function registerJellyfinProxy(app: FastifyInstance) {
         // Subtitles inside the file: the first time, Jellyfin pulls them out with ffmpeg, which on a
         // small server can take minutes for a big file (then it keeps them). Waiting that out, not the usual
         // half minute (giving up made Jellyfin stop too, so they never came).
-        upstream.setTimeout(/\/Subtitles\//i.test(rest) ? 5 * 60_000 : 30_000, () => upstream.destroy(new Error('timed out')));
+        // A download being converted (its own device name): Jellyfin may pause it for a while on a busy server.
+        const patient = /\/Subtitles\//i.test(rest) || /deviceId=netfish-offline/i.test(rest);
+        upstream.setTimeout(patient ? 5 * 60_000 : 30_000, () => upstream.destroy(new Error('timed out')));
         upstream.on('error', (err) => {
           // Nobody to tell when the viewer has already gone (seeked, closed the player).
           if (!answered && !reply.sent && !reply.raw.destroyed) {

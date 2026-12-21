@@ -15,7 +15,7 @@
     <string name="error_nothing_to_download">Il server non ha indicato cosa scaricare</string>
     <string name="error_not_connected">Non sei connesso a un server Netfish</string>
     <string name="error_download_start">Impossibile avviare il download: %1$s</string>
-    <string name="error_download_stopped">Il download si è interrotto. Riprova quando sei sulla rete di casa.</string>
+    <string name="error_download_stopped">Il download si è interrotto. Premi Riprova per riprovare.</string>
     <string name="error_nothing_to_retry">Niente da riprovare</string>
     <string name="download_notification_description">Download di Netfish</string>
     <string name="subtitles_default_label">Sottotitoli</string>

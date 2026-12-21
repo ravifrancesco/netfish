@@ -67,6 +67,7 @@ enum Strings {
         "Not allowed here": "Non consentito qui",
         "Unknown request": "Richiesta sconosciuta",
         "Nothing to play": "Niente da riprodurre",
+        "This download isn't on this Mac any more": "Questo download non è più su questo Mac",
         "This video couldn't play here": "Impossibile riprodurre questo video qui",
         "Not found": "Non trovato",
 
@@ -80,8 +81,8 @@ enum Strings {
         "Sign in to Netfish again, then retry.": "Accedi di nuovo a Netfish, poi riprova.",
         "The server said no ({status}).": "Il server ha rifiutato la richiesta ({status}).",
         "Couldn't save the file: {error}": "Impossibile salvare il file: {error}",
-        "The download stopped. Try again when you're on your home network.":
-            "Il download si è interrotto. Riprova quando sei sulla rete di casa.",
+        "The download stopped. Press Retry to try again.":
+            "Il download si è interrotto. Premi Riprova per riprovare.",
     ]
 
     /// Puts `values` into the `{name}` slots in one pass (a value containing braces stays as it is).

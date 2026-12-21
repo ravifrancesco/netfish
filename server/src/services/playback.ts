@@ -392,7 +392,8 @@ export async function offlineInfo(user: SessionUser, itemId: string, target: Off
     : `${JF_PREFIX}/Videos/${itemId}/stream.${ext}${buildQuery({
         static: false,
         mediaSourceId: source.Id,
-        deviceId: 'netfish-offline',
+        // Its own name for each download: two at once mustn't stop each other's conversion.
+        deviceId: `netfish-offline-${itemId}`,
         playSessionId: randomUUID().replace(/-/g, ''),
         // Apple: keep H.264/HEVC as they are, anything else becomes H.264 (slow on a small server).
         videoCodec: apple ? (playable.video!.has(videoCodec) ? videoCodec : 'h264') : video?.Codec ?? 'h264',

@@ -189,6 +189,18 @@ final class OfflineStore: NSObject, URLSessionDownloadDelegate {
     }
 
     func entry(_ itemId: String) -> Entry? { entries.first { $0.itemId == itemId } }
+    /// The file behind a download's address in the page (netfish-offline://app/media/<id>/video or
+    /// …/sub/<n>), for a player that opens files itself (mpv on the Mac).
+    func file(at url: URL) -> URL? {
+        guard url.scheme == LocalScheme.scheme, url.host == "app" else { return nil }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        guard parts.count >= 3, parts[0] == "media", let e = entry(parts[1]) else { return nil }
+        switch parts[2] {
+        case "video": return videoFile(e)
+        case "sub": return parts.count >= 4 ? Int(parts[3]).flatMap { subtitleFile(e, $0) } : nil
+        default: return nil
+        }
+    }
     func videoFile(_ e: Entry) -> URL { root.appendingPathComponent(e.folder).appendingPathComponent(e.fileName) }
     func posterFile(_ e: Entry) -> URL? { e.posterFile.map { root.appendingPathComponent($0) } }
     func subtitleFile(_ e: Entry, _ n: Int) -> URL? { e.subtitles.indices.contains(n) ? root.appendingPathComponent(e.subtitles[n].file) : nil }
@@ -465,7 +477,7 @@ final class OfflineStore: NSObject, URLSessionDownloadDelegate {
         if (error as NSError).code == NSURLErrorCancelled, entries[i].state != "downloading" { return }
         if entries[i].state == "done" { return }
         entries[i].state = (error as NSError).code == NSURLErrorCancelled ? "interrupted" : "failed"
-        entries[i].error = L("The download stopped. Try again when you're on your home network.")
+        entries[i].error = L("The download stopped. Press Retry to try again.")
         save()
         broadcast(now: true)
     }

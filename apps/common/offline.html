@@ -155,8 +155,8 @@
         'Downloading {pct}% · {received} of {size}': 'Download al {pct}% · {received} di {size}',
         'Downloading · {received}': 'Download in corso · {received}',
         Paused: 'In pausa',
-        'Failed: try again at home': 'Non riuscito: riprova da casa',
-        'Interrupted: try again at home': 'Interrotto: riprova da casa',
+        'Download failed': 'Download non riuscito',
+        'Download stopped': 'Download interrotto',
         Retry: 'Riprova',
         Delete: 'Elimina',
         Cancel: 'Annulla',
@@ -306,7 +306,8 @@
           return `<span class="meta">${t('Downloading {pct}% · {received} of {size}', { pct, received: gb(i.received), size })}</span>`;
         }
         if (i.state === 'paused') return `<span class="meta">${t('Paused')}</span>`;
-        return `<span class="meta warn">${i.state === 'failed' ? t('Failed: try again at home') : t('Interrupted: try again at home')}</span>`;
+        // The app's own reason when it has one (already in your language).
+        return `<span class="meta warn">${esc(i.state === 'failed' ? i.error || t('Download failed') : t('Download stopped'))}</span>`;
       }
 
       const actions = (i) => `<span class="actions">

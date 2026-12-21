@@ -80,7 +80,7 @@ static class Strings
         // Downloads
         ["The server didn't say what to download"] = "Il server non ha indicato cosa scaricare",
         ["Nothing to retry"] = "Niente da riprovare",
-        ["The download stopped. Try again when you're on your home network."] = "Il download si è interrotto. Riprova quando sei sulla rete di casa.",
+        ["The download stopped. Press Retry to try again."] = "Il download si è interrotto. Premi Riprova per riprovare.",
         ["Couldn't save the file: {error}"] = "Impossibile salvare il file: {error}",
         ["Sign in to Netfish again, then retry."] = "Accedi di nuovo a Netfish, poi riprova.",
         ["Your account isn't allowed to download."] = "Il tuo account non può scaricare.",

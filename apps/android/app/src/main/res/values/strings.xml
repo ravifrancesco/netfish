@@ -15,7 +15,7 @@
     <string name="error_nothing_to_download">The server didn\'t say what to download</string>
     <string name="error_not_connected">Not connected to a Netfish server</string>
     <string name="error_download_start">Couldn\'t start the download: %1$s</string>
-    <string name="error_download_stopped">The download stopped. Try again when you\'re on your home network.</string>
+    <string name="error_download_stopped">The download stopped. Press Retry to try again.</string>
     <string name="error_nothing_to_retry">Nothing to retry</string>
     <string name="download_notification_description">Netfish download</string>
     <string name="subtitles_default_label">Subtitles</string>

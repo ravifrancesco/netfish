@@ -7,6 +7,19 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.12 (2026-12-21)
+
+### Changed
+- **Downloads on the Mac are the films as they are:** nothing converted on the server, and they play with mpv like everything else (they were repackaged as MP4 for Safari's player, slow on a small server). Downloads already on the Mac still play.
+
+### Fixed
+- **Two downloads at once could stop each other** while the server converted them; each now has its own.
+- **A download the server is still converting** is given 5 minutes to carry on when the server pauses, instead of 30 seconds.
+- **The downloads page says why a download failed** (the app's own reason), instead of "Failed: try again at home".
+
+### Update
+- **Server**, and the **Mac app** (the iPhone, Android and Windows apps for the clearer download messages).
+
 ## 0.9.11 (2026-11-29)
 
 ### Fixed
