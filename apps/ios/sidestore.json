@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.9.11",
+          "version": "0.9.12",
           "buildVersion": "1",
-          "date": "2026-11-29",
-          "localizedDescription": "Fixed\n- Subtitles sat too high on Android TV, phones and tablets: the player added its own gap below them on top of Netfish's. They now sit just above the bottom edge (and above the controls while they show).\n- Away from home on mobile data: when the tunnel didn't get through, the iPhone and Android apps opened offline without trying the server's address itself (which another VPN may reach). They try it now.\n\nUpdate\n- The Android app and the iPhone app. The server needs nothing new.",
-          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.11/Netfish-ios.ipa",
-          "size": 4710540,
-          "sha256": "c88822b0bb9ebec199d50c60812a057f3cbb61bbf1e0d95e31a68d96ee4e1610",
+          "date": "2026-12-21",
+          "localizedDescription": "Changed\n- Downloads on the Mac are the films as they are: nothing converted on the server, and they play with mpv like everything else (they were repackaged as MP4 for Safari's player, slow on a small server). Downloads already on the Mac still play.\n\nFixed\n- Two downloads at once could stop each other while the server converted them; each now has its own.\n- A download the server is still converting is given 5 minutes to carry on when the server pauses, instead of 30 seconds.\n- The downloads page says why a download failed (the app's own reason), instead of \"Failed: try again at home\".\n\nUpdate\n- Server, and the Mac app (the iPhone, Android and Windows apps for the clearer download messages).",
+          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.12/Netfish-ios.ipa",
+          "size": 4711450,
+          "sha256": "d56c99c49a5775b8b0e105be37c5dee49698ca757acd282e4cfa2b7df7fd19e1",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.9.11",
-      "versionDate": "2026-11-29",
-      "versionDescription": "Fixed\n- Subtitles sat too high on Android TV, phones and tablets: the player added its own gap below them on top of Netfish's. They now sit just above the bottom edge (and above the controls while they show).\n- Away from home on mobile data: when the tunnel didn't get through, the iPhone and Android apps opened offline without trying the server's address itself (which another VPN may reach). They try it now.\n\nUpdate\n- The Android app and the iPhone app. The server needs nothing new.",
-      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.11/Netfish-ios.ipa",
-      "size": 4710540,
+      "version": "0.9.12",
+      "versionDate": "2026-12-21",
+      "versionDescription": "Changed\n- Downloads on the Mac are the films as they are: nothing converted on the server, and they play with mpv like everything else (they were repackaged as MP4 for Safari's player, slow on a small server). Downloads already on the Mac still play.\n\nFixed\n- Two downloads at once could stop each other while the server converted them; each now has its own.\n- A download the server is still converting is given 5 minutes to carry on when the server pauses, instead of 30 seconds.\n- The downloads page says why a download failed (the app's own reason), instead of \"Failed: try again at home\".\n\nUpdate\n- Server, and the Mac app (the iPhone, Android and Windows apps for the clearer download messages).",
+      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.12/Netfish-ios.ipa",
+      "size": 4711450,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
