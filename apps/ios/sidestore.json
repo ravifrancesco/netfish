@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.9.12",
+          "version": "0.9.13",
           "buildVersion": "1",
           "date": "2026-12-21",
-          "localizedDescription": "Changed\n- Downloads on the Mac are the films as they are: nothing converted on the server, and they play with mpv like everything else (they were repackaged as MP4 for Safari's player, slow on a small server). Downloads already on the Mac still play.\n\nFixed\n- Two downloads at once could stop each other while the server converted them; each now has its own.\n- A download the server is still converting is given 5 minutes to carry on when the server pauses, instead of 30 seconds.\n- The downloads page says why a download failed (the app's own reason), instead of \"Failed: try again at home\".\n\nUpdate\n- Server, and the Mac app (the iPhone, Android and Windows apps for the clearer download messages).",
-          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.12/Netfish-ios.ipa",
-          "size": 4711450,
-          "sha256": "d56c99c49a5775b8b0e105be37c5dee49698ca757acd282e4cfa2b7df7fd19e1",
+          "localizedDescription": "Fixed\n- Deleting from disk said it failed on a busy server (a whole show is hundreds of files, deleted one by one) while it carried on, and then the title stayed monitored, so Radarr or Sonarr could download it again. Monitoring is now turned off first, and deleting is given 5 minutes.\n\nUpdate\n- Server.",
+          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.13/Netfish-ios.ipa",
+          "size": 4711452,
+          "sha256": "d74211c89b1a65de4e2d6c0d098cb3b8a89476eb5ff1ed2ade54a7e69ac73afb",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.9.12",
+      "version": "0.9.13",
       "versionDate": "2026-12-21",
-      "versionDescription": "Changed\n- Downloads on the Mac are the films as they are: nothing converted on the server, and they play with mpv like everything else (they were repackaged as MP4 for Safari's player, slow on a small server). Downloads already on the Mac still play.\n\nFixed\n- Two downloads at once could stop each other while the server converted them; each now has its own.\n- A download the server is still converting is given 5 minutes to carry on when the server pauses, instead of 30 seconds.\n- The downloads page says why a download failed (the app's own reason), instead of \"Failed: try again at home\".\n\nUpdate\n- Server, and the Mac app (the iPhone, Android and Windows apps for the clearer download messages).",
-      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.12/Netfish-ios.ipa",
-      "size": 4711450,
+      "versionDescription": "Fixed\n- Deleting from disk said it failed on a busy server (a whole show is hundreds of files, deleted one by one) while it carried on, and then the title stayed monitored, so Radarr or Sonarr could download it again. Monitoring is now turned off first, and deleting is given 5 minutes.\n\nUpdate\n- Server.",
+      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.13/Netfish-ios.ipa",
+      "size": 4711452,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
