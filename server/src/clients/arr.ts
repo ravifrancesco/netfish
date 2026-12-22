@@ -191,6 +191,7 @@ function arrRequest<T>(service: 'radarr' | 'sonarr', path: string, opts: Request
 
 // Interactive searches fan out to every indexer through Prowlarr; give them time.
 const SEARCH_TIMEOUT = 180_000;
+const DELETE_TIMEOUT = 5 * 60_000;
 
 /** A history event: here, a file deleted (by hand or another tool, missing from disk, or "Upgrade": replaced by a better one). */
 export interface ArrHistoryRecord {
@@ -227,7 +228,8 @@ export const radarr = {
     arrRequest<void>('radarr', '/queue/bulk', { method: 'DELETE', query: { removeFromClient: true, ...opts }, body: { ids } }),
   setMonitored: (movieIds: number[], monitored: boolean) =>
     arrRequest<unknown>('radarr', '/movie/editor', { method: 'PUT', body: { movieIds, monitored } }),
-  deleteFile: (movieFileId: number) => arrRequest<void>('radarr', `/moviefile/${movieFileId}`, { method: 'DELETE' }),
+  // Deleting is slow on a busy server (a big file, a full disk): minutes, not seconds.
+  deleteFile: (movieFileId: number) => arrRequest<void>('radarr', `/moviefile/${movieFileId}`, { method: 'DELETE', timeoutMs: DELETE_TIMEOUT }),
   /** Forget a movie (files kept: only used when it has none). */
   deleteMovie: (movieId: number) =>
     arrRequest<void>('radarr', `/movie/${movieId}`, { method: 'DELETE', query: { deleteFiles: false, addImportExclusion: false } }),
@@ -287,8 +289,9 @@ export const sonarr = {
   /** Forget a show (files kept: only used when it has none). */
   deleteSeries: (seriesId: number) =>
     arrRequest<void>('sonarr', `/series/${seriesId}`, { method: 'DELETE', query: { deleteFiles: false, addImportListExclusion: false } }),
+  // A whole show is hundreds of files, deleted one by one: minutes on a busy server.
   deleteFiles: (episodeFileIds: number[]) =>
-    arrRequest<void>('sonarr', '/episodefile/bulk', { method: 'DELETE', body: { episodeFileIds } }),
+    arrRequest<void>('sonarr', '/episodefile/bulk', { method: 'DELETE', body: { episodeFileIds }, timeoutMs: DELETE_TIMEOUT }),
   searchSeason: (seriesId: number, seasonNumber: number) =>
     arrRequest<unknown>('sonarr', '/command', { body: { name: 'SeasonSearch', seriesId, seasonNumber } }),
   searchEpisodes: (episodeIds: number[]) => arrRequest<unknown>('sonarr', '/command', { body: { name: 'EpisodeSearch', episodeIds } }),

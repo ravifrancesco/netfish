@@ -210,9 +210,9 @@ export async function deleteFromDisk(user: SessionUser, mediaType: MediaType, tm
     if (!movie.movieFile) throw new HttpError(404, t("There's no file to delete"));
     await noteWatched();
     freed = movie.movieFile.size ?? movie.sizeOnDisk ?? 0;
-    await radarr.deleteFile(movie.movieFile.id);
-    // Unmonitored, so Radarr doesn't simply download it again.
+    // Unmonitored first, so Radarr doesn't download it again, even if deleting is slow or fails partway.
     await radarr.setMonitored([movie.id], false);
+    await radarr.deleteFile(movie.movieFile.id);
     removed[key] = { mediaType, tmdbId, title: movie.title, year: movie.year, size: freed, at: new Date().toISOString(), by: user.name };
     await settle(resetSeerr('movie', tmdbId), undefined);
   } else {
@@ -223,18 +223,17 @@ export async function deleteFromDisk(user: SessionUser, mediaType: MediaType, tm
     if (!chosen.length) throw new HttpError(404, t("There's no file to delete"));
     if (chosen.length === files.length) await noteWatched();
     freed = sum(chosen.map((f) => f.size));
-    await sonarr.deleteFiles(chosen.map((f) => f.id));
     const gone = [...new Set(chosen.map((f) => f.seasonNumber ?? -1))];
+    const whole = chosen.length === files.length;
+    // Unmonitored first, so Sonarr doesn't download them again, even if deleting is slow or fails partway.
     const episodes = await sonarr.episodes(series.id);
     await sonarr.setEpisodesMonitored(
       episodes.filter((e) => gone.includes(e.seasonNumber)).map((e) => e.id),
       false,
     );
-    const whole = chosen.length === files.length;
-    if (whole) {
-      await sonarr.setSeriesMonitored([series.id], false);
-      await settle(resetSeerr('tv', tmdbId), undefined);
-    }
+    if (whole) await sonarr.setSeriesMonitored([series.id], false);
+    await sonarr.deleteFiles(chosen.map((f) => f.id));
+    if (whole) await settle(resetSeerr('tv', tmdbId), undefined);
     const before = removed[key];
     removed[key] = {
       mediaType,
