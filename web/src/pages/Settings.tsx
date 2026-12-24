@@ -22,7 +22,7 @@ import { appKind, desktop, useOffline } from '../lib/desktop';
 import { AwayFromHome } from '../components/AwayFromHome';
 import { bytes } from '../lib/format';
 import { defaultScreenName, savedScreenName, setScreenName } from '../lib/screens';
-import { onMobileData, setPrefs, usePrefs } from '../lib/prefs';
+import { onMobileData, setPrefs, usePrefs, type TextSize } from '../lib/prefs';
 import { LANGUAGES, languageSetting, setLanguage, t, tn, type Language } from '../i18n';
 import { forgetPages } from '../lib/keep';
 
@@ -339,6 +339,18 @@ export default function Settings() {
             ))}
           </select>
           <small className="muted">{t("Automatic follows this device's language. Changing it reloads the page.")}</small>
+        </label>
+      </section>
+
+      <section className="panel">
+        <h2>{t('Text size')}</h2>
+        <label className="field">
+          <select className="select" value={prefs.textSize} onChange={(e) => setPrefs({ textSize: e.target.value as TextSize })} aria-label={t('Text size')}>
+            <option value="small">{t('Small')}</option>
+            <option value="medium">{t('Medium')}</option>
+            <option value="large">{t('Large')}</option>
+          </select>
+          <small className="muted">{t('For menus and pages on this device. Subtitles stay the same.')}</small>
         </label>
       </section>
 

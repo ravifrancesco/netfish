@@ -2,7 +2,7 @@
 
 # Samsung TV
 
-Netfish runs on Samsung TVs from **2022 or newer** (Tizen 6.5 and later). On older TVs the app opens but tells you the TV's browser is too old.
+Netfish runs on Samsung TVs from **2020 or newer** (Tizen 5.5 and later; the 2020 and 2021 ones get a version of the interface made for their older browser). On older TVs the app opens but tells you the TV's browser is too old.
 
 Samsung only lets you install apps outside its store in **Developer Mode**, with a computer on the same network. You do this once; after that Netfish updates itself through your server, except for the rare new app version.
 
@@ -47,7 +47,7 @@ If the installer can't install the file, use method B: it always works.
 5. **Sign and install**, in a terminal (Mac: Terminal; Windows: Command Prompt). The `tizen` command is in Tizen Studio's `tools/ide/bin` folder:
    ```bash
    mkdir netfish && cd netfish
-   unzip ../Netfish-samsung.wgt
+   unzip ../Netfish-samsung.wgt -x '*signature*.xml'
    tizen package -t wgt -s Netfish -- .
    sdb devices
    tizen install -n Netfish.wgt -t <TV name shown by sdb devices> -- .
@@ -69,5 +69,6 @@ Most updates arrive through your server. When a release notes a new **Netfish-sa
 ## Problems
 
 - **"Can't reach …":** check the address (try it in a browser on your phone), and that the TV and the server are on the same network.
-- **Installation refused / certificate error:** the certificate must be made for *this* TV (its DUID). Recreate the distributor certificate with the TV connected.
-- **"This TV's web browser is older than Netfish needs":** the TV is from before 2022. **Try anyway** may work partly; a computer or Fire TV Stick is the better option for that TV.
+- **TizenBrew says it's installed, but Netfish isn't in Apps:** the TV refused it. Try again and read the last lines the installer shows.
+- **Installation refused / certificate error:** make sure you have the newest **Netfish-samsung.wgt** (from 0.9.14 on it's signed, which a 2020 TV needs). With Tizen Studio, the certificate must be made for *this* TV (its DUID). Recreate the distributor certificate with the TV connected.
+- **"This TV's web browser is older than Netfish needs":** the TV is from before 2020. **Try anyway** may work partly; a computer or Fire TV Stick is the better option for that TV.

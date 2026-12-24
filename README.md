@@ -75,7 +75,7 @@ Sign-in uses your Jellyfin accounts. Jellyfin keeps doing the heavy lifting (lib
 | **Android** phones and tablets | [Netfish-android.apk](https://github.com/ravifrancesco/netfish/releases/latest/download/Netfish-android.apk) | [Android](docs/install/android.md) |
 | **Fire TV / Fire Stick, Android TV, Google TV** | [Netfish-android.apk](https://github.com/ravifrancesco/netfish/releases/latest/download/Netfish-android.apk) (same app) | [Fire TV & Android TV](docs/install/fire-tv.md) |
 | **iPhone & iPad** | [Netfish-ios.ipa](https://github.com/ravifrancesco/netfish/releases/latest/download/Netfish-ios.ipa) (AltStore/SideStore), Xcode, or the browser | [iPhone & iPad](docs/install/iphone-ipad.md) |
-| **Samsung TV** (2022 or newer) | [Netfish-samsung.wgt](https://github.com/ravifrancesco/netfish/releases/latest/download/Netfish-samsung.wgt) | [Samsung TV](docs/install/samsung-tv.md) |
+| **Samsung TV** (2020 or newer) | [Netfish-samsung.wgt](https://github.com/ravifrancesco/netfish/releases/latest/download/Netfish-samsung.wgt) | [Samsung TV](docs/install/samsung-tv.md) |
 
 Every version is on the [Releases](https://github.com/ravifrancesco/netfish/releases) page; these links always give the newest one. All the guides: [docs/install](docs/install/README.md).
 Guide in italiano: [docs/install/it](docs/install/it/README.md).
@@ -137,7 +137,7 @@ The apps show the interface from your server, so most new features arrive by upd
 
 **1. Portainer → Stacks → Add stack**, name it `netfish`, paste [`docker-compose.yml`](docker-compose.yml), and **Deploy**. No variables are needed: Portainer pulls the ready-made image `ghcr.io/ravifrancesco/netfish:latest` (built by GitHub for PCs and mini PCs, amd64, and for the Raspberry Pi and other ARM boards, arm64).
 
-**2. Updating:** Portainer → Stacks → netfish → **Update the stack** with **Re-pull image** switched on (or Containers → netfish → **Recreate** with **Pull latest image**). Your settings are kept. To stay on one version, use a version tag instead of `latest`, e.g. `ghcr.io/ravifrancesco/netfish:0.9.13`.
+**2. Updating:** Portainer → Stacks → netfish → **Update the stack** with **Re-pull image** switched on (or Containers → netfish → **Recreate** with **Pull latest image**). Your settings are kept. To stay on one version, use a version tag instead of `latest`, e.g. `ghcr.io/ravifrancesco/netfish:0.9.14`.
 
 <details>
 <summary>Or build the image on your server yourself</summary>
@@ -236,9 +236,9 @@ Build it yourself: `npm run build:android` (JDK 17+ and the Android SDK; set `sd
 
 ## Samsung TV app
 
-`apps/tizen/` is a small Samsung TV (Tizen) app: it asks for your server's address once, then opens Netfish in **TV mode**, like the Fire TV app: arrows, OK and Back on the remote, with the timeline scrubbing on left and right. Back on Netfish's first page asks before closing it, and on a Full HD or 4K TV everything is drawn about 1.5× bigger. Subtitles are drawn by Netfish itself, since the TV's browser doesn't draw them. The first time a film's subtitles are asked for, Jellyfin has to pull them out of the file, which can take a little while on a small server. Films play with the **TV's own player**, as in Jellyfin's Samsung app: MKV, HEVC, AV1 (2020+ TVs) and Dolby sound play as-is, so the server just sends the file; DTS and TrueHD sound get converted. Netfish declares exactly this to the server when it detects a Samsung TV, and the web interface is built to run on the TVs' browsers from 2022 (Chromium 85) onwards.
+`apps/tizen/` is a small Samsung TV (Tizen) app: it asks for your server's address once, then opens Netfish in **TV mode**, like the Fire TV app: arrows, OK and Back on the remote, with the timeline scrubbing on left and right. Back on Netfish's first page asks before closing it, and on a Full HD or 4K TV everything is drawn about 1.5× bigger. Subtitles are drawn by Netfish itself, since the TV's browser doesn't draw them. The first time a film's subtitles are asked for, Jellyfin has to pull them out of the file, which can take a little while on a small server. Films play with the **TV's own player**, as in Jellyfin's Samsung app: MKV, HEVC, AV1 (2020+ TVs) and Dolby sound play as-is, so the server just sends the file; DTS and TrueHD sound get converted. Netfish declares exactly this to the server when it detects a Samsung TV, and the web interface is built to run on the TVs' browsers from 2020 (Chromium 85) onwards.
 
-Samsung only installs apps outside its store in Developer Mode, signed for your TV: use the community TizenBrew Installer or Samsung's Tizen Studio, step by step in the [Samsung TV guide](docs/install/samsung-tv.md). Build the package yourself with `npm run build:samsung` (it makes the unsigned `release/Netfish-<version>-samsung.wgt`).
+Samsung only installs apps outside its store in Developer Mode, signed for your TV: use the community TizenBrew Installer or Samsung's Tizen Studio, step by step in the [Samsung TV guide](docs/install/samsung-tv.md). Build the package yourself with `npm run build:samsung` (it makes `release/Netfish-<version>-samsung.wgt`, unsigned unless you have signing keys: see `scripts/build-tizen.sh`).
 
 ## iPhone & iPad app
 
@@ -276,7 +276,7 @@ Against real services: copy `.env.example` to `server/.env`, swap `host.docker.i
 | `npm run build:mac` | `-mac.dmg` | a Mac with Xcode's command-line tools, `brew install mpv dylibbundler` |
 | `npm run build:windows` | `-windows.exe` | .NET 8 SDK, `brew install makensis sevenzip` (works on a Mac) |
 | `npm run build:android` | `-android.apk` | JDK 17+, Android SDK (`sdk.dir` in `apps/android/local.properties`) |
-| `npm run build:samsung` | `-samsung.wgt` (unsigned) | `zip` |
+| `npm run build:samsung` | `-samsung.wgt` | `zip` |
 | `npm run build:ios` | `-ios.ipa` (unsigned, for AltStore/SideStore) | Xcode |
 
 The Android and Windows builds run from a copy in `~/Library/Caches/netfish-build` (newer macOS won't let their tools copy files out of iCloud Drive). Every push to `main` makes GitHub build the server image `ghcr.io/ravifrancesco/netfish:latest`.

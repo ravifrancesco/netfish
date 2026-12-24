@@ -50,7 +50,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   font-feature-settings: 'cv11', 'ss01';
@@ -807,6 +807,7 @@ p {
   place-items: center;
   width: 34px;
   height: 34px;
+  padding: 0;
   border: 0;
   border-radius: 8px;
   overflow: hidden;
@@ -3745,6 +3746,22 @@ html.is-tv .card:focus,
 html.is-tv .wide__frame:focus {
   outline: none;
 }
+/* Tabs scroll sideways, which cuts off anything outside them: the ring fits their 4px of room. */
+html.is-tv .tab:focus {
+  outline-offset: 0;
+}
+/* At the very edge of the guide: its number lights up instead. */
+html.is-tv .guide__chan:focus {
+  outline: none;
+}
+html.is-tv .guide__chan:focus .guide__name-text {
+  color: var(--accent);
+}
+/* A title in a list, cut off with "…": no room for a ring. */
+html.is-tv .big__title .name-link:focus {
+  outline: none;
+  color: var(--accent);
+}
 html.is-tv .card:focus .card__frame,
 html.is-tv .wide__frame:focus {
   transform: scale(1.06);
@@ -4920,6 +4937,12 @@ html.is-tv .guide__prog:focus {
   gap: 2px;
   min-width: 0;
   max-width: 100%;
+}
+/* No overflow: clip (Samsung TVs from 2022 and before): the guide's titles would stick to their own programme, pushed along it. */
+@supports not (overflow: clip) {
+  .guide__prog-inner {
+    position: static;
+  }
 }
 /* One line each: all of it shows when it opens out on hover (or with the remote on it). */
 .guide__prog-title,

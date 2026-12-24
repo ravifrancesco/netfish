@@ -77,7 +77,13 @@ export function registerJellyfinProxy(app: FastifyInstance) {
       const forCast = castAuth(castToken, rest.split('?')[0]);
       const token = forCast ?? tokenFrom(req);
       if (token) headers.authorization = authHeader(token);
-      if (forCast) for (const [name, value] of Object.entries(CAST_HEADERS)) reply.header(name, value);
+      if (forCast) {
+        for (const [name, value] of Object.entries(CAST_HEADERS)) reply.header(name, value);
+        // Samsung's 2020 TVs only skip within a film when Content-Length and Content-Range are spelled
+        // with capitals (Node and Fastify write them small).
+        const setHeader = reply.raw.setHeader.bind(reply.raw);
+        reply.raw.setHeader = (name, value) => setHeader(name.replace(/\b[a-z]/g, (c) => c.toUpperCase()), value);
+      }
 
       return new Promise<void>((resolve) => {
         // Answered once Jellyfin's reply is on its way: a later error belongs to that stream (Fastify

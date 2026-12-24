@@ -66,7 +66,7 @@ cat >> "$STAGE/notes.md" <<NOTES
 | **Mac** (Apple silicon, macOS 15 or later) | **Netfish-mac.dmg** (everything included) |
 | **Windows 10/11** (64-bit) | **Netfish-windows.exe** (installs for your account, no admin rights) |
 | **Android**: phones, tablets, Fire TV, Android TV | **Netfish-android.apk**. On a Fire TV, the Downloader app takes this link: \`https://github.com/$OWNER/netfish/releases/latest/download/Netfish-android.apk\` |
-| **Samsung TV** (2022 or newer) | **Netfish-samsung.wgt**, installed with TizenBrew or Tizen Studio: [guide](https://github.com/$OWNER/netfish/blob/main/docs/install/samsung-tv.md) |
+| **Samsung TV** (2020 or newer) | **Netfish-samsung.wgt**, installed with TizenBrew or Tizen Studio: [guide](https://github.com/$OWNER/netfish/blob/main/docs/install/samsung-tv.md) |
 | **iPhone & iPad** | **Netfish-ios.ipa** for AltStore/SideStore, or install with Xcode: [guide](https://github.com/$OWNER/netfish/blob/main/docs/install/iphone-ipad.md) |
 
 Step-by-step guides for every device: [docs/install](https://github.com/$OWNER/netfish/tree/main/docs/install) (in Italian: [docs/install/it](https://github.com/$OWNER/netfish/tree/main/docs/install/it)).

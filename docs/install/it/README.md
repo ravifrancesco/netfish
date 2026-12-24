@@ -15,7 +15,7 @@ Netfish è fatto di due parti:
 | Telefono o tablet Android | [Android](android.md) | Facile |
 | Amazon Fire TV / Fire Stick, Android TV, Google TV | [Fire TV e Android TV](fire-tv.md) | Qualche impostazione da cambiare una volta |
 | iPhone e iPad | [iPhone e iPad](iphone-ipad.md) | Serve un Mac, oppure usa la versione per browser |
-| TV Samsung (2022 o più recente) | [TV Samsung](samsung-tv.md) | Servono un computer e un po' di pazienza |
+| TV Samsung (2020 o più recente) | [TV Samsung](samsung-tv.md) | Servono un computer e un po' di pazienza |
 
 Tutti i file da scaricare sono nella [pagina Releases](https://github.com/ravifrancesco/netfish/releases/latest). I link in queste guide portano sempre alla versione più recente.
 

@@ -1,0 +1,28 @@
+/* Only for TV browsers from before 2022 (see css.ts): shapes that css.ts can't work out by itself. */
+.photo {
+  height: 0;
+  padding-top: 100%;
+}
+.photo__img {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.remote__art,
+.cbreak__preview {
+  position: relative;
+  height: 0;
+  padding-top: 56.25%;
+}
+.remote__art > *,
+.cbreak__preview > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Their own margin: 0 would undo the space css.ts gives them. */
+.photos__head .page__title {
+  margin-left: 12px;
+}

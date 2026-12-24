@@ -2,7 +2,7 @@
 
 # TV Samsung
 
-Netfish funziona sulle TV Samsung del **2022 o più recenti** (Tizen 6.5 e successivi). Sulle TV più vecchie l'app si apre, ma ti avvisa che il browser della TV è troppo vecchio.
+Netfish funziona sulle TV Samsung del **2020 o più recenti** (Tizen 5.5 e successivi; quelle del 2020 e 2021 ricevono una versione dell'interfaccia fatta per il loro browser più vecchio). Sulle TV più vecchie l'app si apre, ma ti avvisa che il browser della TV è troppo vecchio.
 
 Samsung permette di installare app che non vengono dal suo store solo in **Modalità sviluppatore**, con un computer sulla stessa rete. Basta farlo una volta: dopo, Netfish si aggiorna da solo tramite il tuo server, tranne nei rari casi in cui esce una nuova versione dell'app.
 
@@ -49,7 +49,7 @@ Tizen Studio è solo in inglese, quindi i nomi dei suoi menu qui sotto restano i
 5. **Firma e installa** da un terminale (Mac: Terminale; Windows: Prompt dei comandi). Il comando `tizen` si trova nella cartella `tools/ide/bin` di Tizen Studio:
    ```bash
    mkdir netfish && cd netfish
-   unzip ../Netfish-samsung.wgt
+   unzip ../Netfish-samsung.wgt -x '*signature*.xml'
    tizen package -t wgt -s Netfish -- .
    sdb devices
    tizen install -n Netfish.wgt -t <TV name shown by sdb devices> -- .
@@ -71,5 +71,6 @@ La maggior parte degli aggiornamenti arriva tramite il tuo server. Quando una nu
 ## Problemi
 
 - **"Impossibile raggiungere …":** controlla l'indirizzo (provalo in un browser sul telefono) e che la TV e il server siano sulla stessa rete.
-- **Installazione rifiutata / errore di certificato:** il certificato deve essere creato per *questa* TV (il suo DUID). Ricrea il distributor certificate con la TV collegata.
-- **"Il browser di questa TV è più vecchio di quanto serve a Netfish":** la TV è precedente al 2022. **Prova comunque** può funzionare in parte; per quella TV è meglio usare un computer o una Fire TV Stick.
+- **TizenBrew dice che è installata, ma Netfish non c'è in App:** la TV l'ha rifiutata. Riprova e leggi le ultime righe mostrate dall'installer.
+- **Installazione rifiutata / errore di certificato:** controlla di avere l'ultimo **Netfish-samsung.wgt** (dalla 0.9.14 è firmato, come vuole una TV del 2020). Con Tizen Studio, il certificato deve essere creato per *questa* TV (il suo DUID). Ricrea il distributor certificate con la TV collegata.
+- **"Il browser di questa TV è più vecchio di quanto serve a Netfish":** la TV è precedente al 2020. **Prova comunque** può funzionare in parte; per quella TV è meglio usare un computer o una Fire TV Stick.

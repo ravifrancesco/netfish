@@ -16,7 +16,10 @@ export interface Prefs {
   notifyReady: boolean;
   /** Notify when someone else opens a Watch together room. */
   notifyTogether: boolean;
+  /** How big the interface's text is. */
+  textSize: TextSize;
 }
+export type TextSize = 'small' | 'medium' | 'large';
 
 const KEY = 'netfish.prefs';
 const DEFAULTS: Prefs = {
@@ -29,6 +32,7 @@ const DEFAULTS: Prefs = {
   volume: 1,
   notifyReady: true,
   notifyTogether: true,
+  textSize: 'medium',
 };
 
 function read(): Prefs {
@@ -50,6 +54,12 @@ export function setPrefs(patch: Partial<Prefs>) {
     /* private mode etc. — keep in memory */
   }
   listeners.forEach((l) => l());
+  if (patch.textSize) applyTextSize();
+}
+
+/** Text is sized in rem, so the page's own size sets all of it. */
+export function applyTextSize() {
+  document.documentElement.style.fontSize = { small: '90%', medium: '', large: '115%' }[current.textSize] ?? '';
 }
 
 export const getPrefs = () => current;

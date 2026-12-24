@@ -165,6 +165,8 @@ export function useVolume(video: RefObject<HTMLVideoElement | null>): Volume {
 
 /** How wide the preview frame is shown, whatever size Jellyfin made them. */
 const FRAME_WIDTH = 200;
+/** Samsung TVs from before 2022 don't know clamp(). */
+const CLAMPS = window.CSS?.supports?.('left', 'clamp(1px, 2px, 3px)') ?? false;
 
 /** The frame at `at` seconds, from Jellyfin's scrubbing previews (pictures that each hold a grid of frames). */
 function ScrubFrame({ trick, at }: { trick: Trickplay; at: number }) {
@@ -744,7 +746,7 @@ export function PlayerView(props: PlayerViewProps) {
               className={`seek__tip${props.trickplay ? ' seek__tip--frame' : ''}`}
               style={{
                 // Kept on screen at either end (the preview is wider than the time).
-                left: props.trickplay
+                left: props.trickplay && CLAMPS
                   ? `clamp(${FRAME_WIDTH / 2 + 8}px, ${(((scrub ?? hoverAt)!) / duration) * 100}%, calc(100% - ${FRAME_WIDTH / 2 + 8}px))`
                   : `${(((scrub ?? hoverAt)!) / duration) * 100}%`,
               }}

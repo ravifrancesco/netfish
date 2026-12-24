@@ -42,6 +42,8 @@ import { deviceOf, ensureDevice, hasProfile, listProfiles, rememberProfile, remo
 import { jellyfin } from './clients/jellyfin';
 import { settle } from './lib/async';
 import { publicLanguages } from './lib/languages';
+import { JF_PREFIX } from './lib/images';
+import { isBrowserTv } from './lib/olderTv';
 import { HttpError, UpstreamError } from './lib/upstream';
 import { discoverPage, libraryPage, search, serviceStatus } from './services/browse';
 import { screensaver } from './services/screensaver';
@@ -61,6 +63,7 @@ import { listDevices, listScreens, openLive, playOn } from './services/screens';
 import { channelAdmin, channelsEnabled, keyOfItem, listChannels, rebuildGuide, resetChannels, startChannels, updateChannels, watching } from './services/channels';
 import { downloadNow, freshRequested, freshStatus, keepFresh, noteChosen, removeFresh, runFresh } from './services/fresh';
 import { catalog } from './services/catalog';
+import { castToken } from './services/cast';
 import { gb, log, logClock } from './lib/log';
 import { cleanupSuggestions, keepForGood } from './services/cleanup';
 import { playbackPrefs, setPlaybackPrefs } from './services/playbackPrefs';
@@ -486,6 +489,8 @@ export async function apiRoutes(app: FastifyInstance) {
     api.post<{ Params: { itemId: string }; Body: PlaybackRequest }>('/play/:itemId/session', async (req) => {
       const user = userOf(req);
       const session = await startPlayback(user, clean(req.params.itemId, 64), req.body);
+      // A TV's own player can't sign in either: its link carries a token, like a Chromecast's.
+      if (isBrowserTv(req.headers['user-agent'])) session.url = session.url.replace(JF_PREFIX, `${JF_PREFIX}/cast/${castToken(user, session.itemId)}`);
       // Who's watching what, where, and how: "why is ffmpeg busy on the server?" has an answer here.
       const audio = session.audioTracks.find((t) => t.index === session.audioStreamIndex);
       const subtitle = session.subtitleTracks.find((t) => t.index === session.subtitleStreamIndex);

@@ -7,6 +7,25 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.14 (2026-12-24)
+
+### New
+- **Samsung TVs from 2020 and 2021:** they get their own version of the interface, made for their older browser (it was a blank page). Films, skipping, channels and the remote work as on newer ones.
+- **Text size** (Settings): small, medium or large, for the menus and pages on each device.
+
+### Changed
+- **The Samsung app is signed:** a 2020 TV refused it with a certificate error.
+
+### Fixed
+- **Films stuck loading on a 2020 Samsung TV:** its video player doesn't pass on the sign-in, so Samsung and LG TVs now get a link of their own for each title, as Chromecast does.
+- **TV mode:** the ring around tabs (the channels' days, Movies, Shows, Activity), a channel's name in the guide and titles in the storage list was cut off.
+- **The profile picture** at the top right was squeezed inside its button.
+- **LOG_LEVEL=debug** no longer writes the token in a Chromecast's links.
+
+### Update
+- **Server.**
+- **Samsung app:** only on TVs from 2020 and 2021.
+
 ## 0.9.13 (2026-12-21)
 
 ### Fixed

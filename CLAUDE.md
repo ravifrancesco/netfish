@@ -22,6 +22,7 @@ Notes for anyone (person or AI assistant) working on Netfish's code.
 |---|---|
 | `server/` | Fastify + TypeScript. Routes in `server/src/routes.ts`, logic in `server/src/services/`, one client per service in `server/src/clients/`, the readable log in `server/src/lib/log.ts` |
 | `web/` | The React web UI, used by the browser and inside every app |
+| `web/older/`, `web/vite.older.config.ts` | The same web UI built once more for Samsung TVs from 2020 and 2021 (Chromium 69 and 76): `dist/older.html`, given only to them (`server/src/lib/olderTv.ts`). A new `<button>` class with `display: grid` goes in `GRID_BUTTONS` (`web/older/css.ts`) |
 | `shared/` | TypeScript types shared by server and web (`shared/src/index.ts`) |
 | `apps/{mac,windows,ios,android,tizen,common}` | The native shells. `apps/common/player.js` is built from the web app and committed. `apps/common/tunnel/` is netfish-tunnel (Go): WireGuard away from home, carried by the Android, Mac and Windows apps and built into the iPhone app (`apps/ios/tunnel/build.sh`, iOS 17+) |
 | `server/dev/mock.ts`, `server/dev/mock/world.ts` | A fake Jellyfin, Seerr, Radarr, Sonarr, Bazarr and qBittorrent on port 7700, for development |
@@ -47,6 +48,7 @@ Notes for anyone (person or AI assistant) working on Netfish's code.
   - Stop the mock with `pkill -f "tsx dev/mock.ts"`. Killing whatever listens on port 7700 also kills a Netfish server connected to it.
 - `npm run typecheck` checks server and web; `npm run check:i18n` lists any text without Italian (web and server).
 - **Develop against the mock** (and each service's open-source code), never against a real household's server.
+- **Samsung TVs' video player** fetches films by itself, without the sign-in cookie (their links carry a token, `server/src/services/cast.ts`), and 2020 ones only skip when `Content-Length` and `Content-Range` have capitals (`jellyfinProxy.ts`). Neither shows in a desktop browser.
 - **Never test as a real installed app or touch its data.** Use the Mac self-test build (`apps/mac/build.sh --selftest`) and the Android debug app (`app.netfish.tv.debug`). Test servers set `NETFISH_DATA_DIR` (and `NETFISH_DATA` on Windows) to a scratch folder.
 - A running Netfish server only serves the web files that existed when it started: restart it after `npm run build`.
 - Gradle and .NET builds don't work inside iCloud Drive folders; the build scripts copy the sources to `~/Library/Caches/netfish-build` first.
@@ -62,7 +64,7 @@ Notes for anyone (person or AI assistant) working on Netfish's code.
 2. Add `## X.Y.Z (date)` to `CHANGELOG.md`: what's new, changed and fixed, and what to update (server, apps). The release page shows this entry.
 3. `npm run build:player` and commit `apps/common/player.js` if it changed.
 4. Commit "Netfish X.Y.Z", push `main`.
-5. `scripts/release.sh` builds every app, tags `vX.Y.Z` and uploads 7 files (server, Mac ×2, Windows, Android, Samsung, iOS). The tag makes GitHub Actions build the Docker image. Then it writes `apps/ios/sidestore.json` (SideStore's source for the iPhone app, pointing at the new `.ipa`) and pushes it to `main`.
+5. `scripts/release.sh` (the Samsung app is signed with the keys in `~/.config/netfish/tizen`, which stay on the release Mac: Tizen's public developer CA and its *old* public distributor certificate, the one a 2020 TV takes; a new author key means deleting the app from the TV first) builds every app, tags `vX.Y.Z` and uploads 7 files (server, Mac ×2, Windows, Android, Samsung, iOS). The tag makes GitHub Actions build the Docker image. Then it writes `apps/ios/sidestore.json` (SideStore's source for the iPhone app, pointing at the new `.ipa`) and pushes it to `main`.
 6. Check `gh release view vX.Y.Z` (7 files) and `gh run list` (the image build passed).
 
 ## Channels and New titles

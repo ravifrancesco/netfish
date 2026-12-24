@@ -7,11 +7,13 @@ import './styles.css';
 import { ApiError } from './api';
 import { App } from './App';
 import { markFullscreen } from './lib/desktop';
+import { applyTextSize } from './lib/prefs';
 import { startSystemVolume } from './lib/systemVolume';
 import { isTV, startTV } from './lib/tv';
 import { language } from './i18n';
 
 document.documentElement.lang = language;
+applyTextSize();
 
 const queryClient = new QueryClient({
   defaultOptions: {

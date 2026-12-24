@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import zlib from 'node:zlib';
 import Fastify, { LogController, type FastifyError } from 'fastify';
 import cookie from '@fastify/cookie';
@@ -6,11 +8,15 @@ import { config } from './config';
 import { JF_PREFIX } from './lib/images';
 import { fastifyLogStream, log } from './lib/log';
 import { registerJellyfinProxy } from './lib/jellyfinProxy';
+import { isOlderTv } from './lib/olderTv';
 import { HttpError, NotConfiguredError, UpstreamError } from './lib/upstream';
 import { apiRoutes } from './routes';
 import { inLanguage, languageFrom, t } from './lib/i18n';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/** A request's address for the log: no query, and no cast link's token. */
+const pathOf = (url: string) => url.split('?')[0].replace(/(\/cast\/)[^/]+/i, '$1…');
 
 export async function buildApp() {
   const app = Fastify({
@@ -27,7 +33,7 @@ export async function buildApp() {
   // With LOG_LEVEL=debug, a line for each request: what was asked (never what's after the "?", where
   // keys go), the answer and how long it took.
   if (config.logLevel === 'debug')
-    app.addHook('onResponse', async (req, reply) => log.debug('requests', `${req.method} ${req.url.split('?')[0]} ${reply.statusCode} (${Math.round(reply.elapsedTime)} ms)`));
+    app.addHook('onResponse', async (req, reply) => log.debug('requests', `${req.method} ${pathOf(req.url)} ${reply.statusCode} (${Math.round(reply.elapsedTime)} ms)`));
 
   // Everything a request produces for people comes out in its language (see lib/i18n).
   app.addHook('onRequest', (req, _reply, done) => {
@@ -41,12 +47,12 @@ export async function buildApp() {
       // A rejected Jellyfin token means the session is over; anything else is the service's problem, not the user's.
       const status =
         err.service === 'Jellyfin' && err.status === 401 ? 401 : [400, 403, 404, 409, 422].includes(err.status) ? err.status : 502;
-      if (status === 502) log.warn('services', `${err.service} failed (${err.status || 'no answer'}) for ${req.method} ${req.url.split('?')[0]}`, err.message);
+      if (status === 502) log.warn('services', `${err.service} failed (${err.status || 'no answer'}) for ${req.method} ${pathOf(req.url)}`, err.message);
       return reply.code(status).send({ error: err.message, service: err.service });
     }
     const status = (err as FastifyError).statusCode;
     if (status && status < 500) return reply.code(status).send({ error: err.message });
-    log.error('server', `${req.method} ${req.url.split('?')[0]} failed`, err);
+    log.error('server', `${req.method} ${pathOf(req.url)} failed`, err);
     return reply.code(500).send({ error: t('Something went wrong on the Netfish server') });
   });
 
@@ -77,9 +83,11 @@ export async function buildApp() {
   registerJellyfinProxy(app);
 
   if (config.publicDir) {
+    const older = fs.existsSync(path.join(config.publicDir, 'older.html'));
     await app.register(fastifyStatic, {
       root: config.publicDir,
       wildcard: false,
+      index: false, // "/" goes to the app shell below, which depends on the browser
       setHeaders: (reply, filePath) => {
         // Vite fingerprints everything under assets/, so those can be cached forever.
         reply.header('cache-control', /[\\/]assets[\\/]/.test(filePath) ? 'public, max-age=31536000, immutable' : 'no-cache');
@@ -90,7 +98,8 @@ export async function buildApp() {
       if (req.method !== 'GET' || req.url.startsWith('/api/') || req.url.startsWith(`${JF_PREFIX}/`)) {
         return reply.code(404).send({ error: t('Not found') });
       }
-      return reply.header('cache-control', 'no-cache').sendFile('index.html');
+      const page = older && isOlderTv(req.headers['user-agent']) ? 'older.html' : 'index.html';
+      return reply.header('cache-control', 'no-cache').header('vary', 'user-agent').sendFile(page);
     });
   }
 

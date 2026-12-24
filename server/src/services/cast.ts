@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { SessionUser } from '../auth';
 
 /**
- * Links a Chromecast can open. It can't sign in, so each link carries a token that stands for
+ * Links a Chromecast (or a Samsung or LG TV's own player) can open. It can't sign in, so each link carries a token that stands for
  * the person, for one title only, for a while; Jellyfin repeats a stream's query in the
  * playlists and segments it links to, so the token travels with all of them.
  */

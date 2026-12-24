@@ -22,8 +22,8 @@
     'Opening Netfish…': 'Apertura di Netfish…',
     'Opening Netfish at {address}…': 'Apertura di Netfish su {address}…',
     'Press ▲ on the remote to use a different server.': 'Premi ▲ sul telecomando per usare un altro server.',
-    "This TV's web browser is older than Netfish needs. Netfish works on Samsung TVs from 2022 onwards.":
-      'Il browser di questa TV è troppo vecchio per Netfish. Netfish funziona sulle TV Samsung dal 2022 in poi.',
+    "This TV's web browser is older than Netfish needs. Netfish works on Samsung TVs from 2020 onwards.":
+      'Il browser di questa TV è troppo vecchio per Netfish. Netfish funziona sulle TV Samsung dal 2020 in poi.',
     'Try anyway': 'Prova comunque',
     'Where is your Netfish server?': "Dov'è il tuo server Netfish?",
     'Server address': 'Indirizzo del server',
@@ -189,9 +189,9 @@
     }
   });
 
-  // Netfish's interface needs a 2022-or-newer Samsung TV (Tizen 6.5, its browser is Chromium 85).
+  // Netfish's interface needs a 2020-or-newer Samsung TV (Tizen 5.5, its browser is Chromium 69).
   var system = /Tizen\s?(\d+(?:\.\d+)?)/.exec(navigator.userAgent);
-  if (system && parseFloat(system[1]) < 6.5) {
+  if (system && parseFloat(system[1]) < 5.5) {
     show('old');
     document.getElementById('anyway').focus();
   } else {
