@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.9.13",
+          "version": "0.9.14",
           "buildVersion": "1",
-          "date": "2026-12-21",
-          "localizedDescription": "Fixed\n- Deleting from disk said it failed on a busy server (a whole show is hundreds of files, deleted one by one) while it carried on, and then the title stayed monitored, so Radarr or Sonarr could download it again. Monitoring is now turned off first, and deleting is given 5 minutes.\n\nUpdate\n- Server.",
-          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.13/Netfish-ios.ipa",
-          "size": 4711452,
-          "sha256": "d74211c89b1a65de4e2d6c0d098cb3b8a89476eb5ff1ed2ade54a7e69ac73afb",
+          "date": "2026-12-24",
+          "localizedDescription": "New\n- Samsung TVs from 2020 and 2021: they get their own version of the interface, made for their older browser (it was a blank page). Films, skipping, channels and the remote work as on newer ones.\n- Text size (Settings): small, medium or large, for the menus and pages on each device.\n\nChanged\n- The Samsung app is signed: a 2020 TV refused it with a certificate error.\n\nFixed\n- Films stuck loading on a 2020 Samsung TV: its video player doesn't pass on the sign-in, so Samsung and LG TVs now get a link of their own for each title, as Chromecast does.\n- TV mode: the ring around tabs (the channels' days, Movies, Shows, Activity), a channel's name in the guide and titles in the storage list was cut off.\n- The profile picture at the top right was squeezed inside its button.\n- LOG_LEVEL=debug no longer writes the token in a Chromecast's links.\n\nUpdate\n- Server.\n- Samsung app: only on TVs from 2020 and 2021.",
+          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.14/Netfish-ios.ipa",
+          "size": 4711723,
+          "sha256": "1a3bb60b3b01f7b9c33ebcccdde0e2793564f4d8660131fde18e2e708af13635",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.9.13",
-      "versionDate": "2026-12-21",
-      "versionDescription": "Fixed\n- Deleting from disk said it failed on a busy server (a whole show is hundreds of files, deleted one by one) while it carried on, and then the title stayed monitored, so Radarr or Sonarr could download it again. Monitoring is now turned off first, and deleting is given 5 minutes.\n\nUpdate\n- Server.",
-      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.13/Netfish-ios.ipa",
-      "size": 4711452,
+      "version": "0.9.14",
+      "versionDate": "2026-12-24",
+      "versionDescription": "New\n- Samsung TVs from 2020 and 2021: they get their own version of the interface, made for their older browser (it was a blank page). Films, skipping, channels and the remote work as on newer ones.\n- Text size (Settings): small, medium or large, for the menus and pages on each device.\n\nChanged\n- The Samsung app is signed: a 2020 TV refused it with a certificate error.\n\nFixed\n- Films stuck loading on a 2020 Samsung TV: its video player doesn't pass on the sign-in, so Samsung and LG TVs now get a link of their own for each title, as Chromecast does.\n- TV mode: the ring around tabs (the channels' days, Movies, Shows, Activity), a channel's name in the guide and titles in the storage list was cut off.\n- The profile picture at the top right was squeezed inside its button.\n- LOG_LEVEL=debug no longer writes the token in a Chromecast's links.\n\nUpdate\n- Server.\n- Samsung app: only on TVs from 2020 and 2021.",
+      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.14/Netfish-ios.ipa",
+      "size": 4711723,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
