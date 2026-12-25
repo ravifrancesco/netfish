@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.9.17",
+          "version": "0.9.18",
           "buildVersion": "1",
           "date": "2026-12-25",
-          "localizedDescription": "Fixed\n- Photos on Samsung TVs from 2020 and 2021: album covers are all the same shape, so their names line up. Tall photos made their album's cover stretch.\n- Photos is in the menu as soon as the app opens, instead of a few seconds later (from the second time on).\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.17/Netfish-ios.ipa",
-          "size": 4711751,
-          "sha256": "c57c6ee8a634f48061fb6920e6cccf492a4cfda2b6eca0f835ac975650c2368e",
+          "localizedDescription": "New\n- On TVs, a new highlight: buttons and the menu turn white, and pictures get a white frame, instead of the teal squares.\n\nFixed\n- The remote goes where you'd expect: left and right stay in the row, up and down go one row at a time and keep to their column, the menu bar no longer gets in the way, and coming down from the menu returns to where you were.\n- Photos is in the menu straight away, on every device and the first time too.\n- Samsung TVs from 2020 and 2021: the Photos title lines up with its albums, and in the guide the programme you're on keeps its length.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.18/Netfish-ios.ipa",
+          "size": 4711933,
+          "sha256": "34f4e1f18e1951da173568c25a683c334a87d925741f7d0c27f4af46345a25d7",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.9.17",
+      "version": "0.9.18",
       "versionDate": "2026-12-25",
-      "versionDescription": "Fixed\n- Photos on Samsung TVs from 2020 and 2021: album covers are all the same shape, so their names line up. Tall photos made their album's cover stretch.\n- Photos is in the menu as soon as the app opens, instead of a few seconds later (from the second time on).\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.17/Netfish-ios.ipa",
-      "size": 4711751,
+      "versionDescription": "New\n- On TVs, a new highlight: buttons and the menu turn white, and pictures get a white frame, instead of the teal squares.\n\nFixed\n- The remote goes where you'd expect: left and right stay in the row, up and down go one row at a time and keep to their column, the menu bar no longer gets in the way, and coming down from the menu returns to where you were.\n- Photos is in the menu straight away, on every device and the first time too.\n- Samsung TVs from 2020 and 2021: the Photos title lines up with its albums, and in the guide the programme you're on keeps its length.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.18/Netfish-ios.ipa",
+      "size": 4711933,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
