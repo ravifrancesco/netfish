@@ -1241,6 +1241,44 @@ void app.register(
   { prefix: '/radarr/api/v3' },
 );
 
+// The second Radarr: 1080p copies of what's in the library (ids 5000 up).
+const secondFiles = new Map<number, number>();
+setTimeout(() => {
+  for (const t of TITLES) if (t.type === 'movie' && inLibrary(t)) secondFiles.set(t.n, 3 * GB);
+}, 0);
+const secondGone = new Set<number>();
+const secondUnmonitored = new Set<number>();
+void app.register(
+  async (r) => {
+    r.addHook('onRequest', arrAuth);
+    r.get('/system/status', async () => ({ version: '6.0.4-mock', appName: 'Radarr' }));
+    r.get<{ Querystring: Q }>('/movie', async (req) =>
+      TITLES.filter((t) => t.type === 'movie' && !secondGone.has(t.n) && (secondFiles.has(t.n) || managed(t)) && (!req.query.tmdbId || t.tmdbId === Number(req.query.tmdbId))).map((t) => ({
+        id: 5000 + t.n, title: t.title, tmdbId: t.tmdbId, hasFile: secondFiles.has(t.n), monitored: !secondUnmonitored.has(t.n), sizeOnDisk: secondFiles.get(t.n) ?? 0,
+        movieFile: secondFiles.has(t.n) ? { id: 9000 + t.n, size: secondFiles.get(t.n) } : undefined,
+      })),
+    );
+    r.get('/queue', async () => ({ records: TITLES.filter((t) => t.type === 'movie' && managed(t) && !secondFiles.has(t.n) && !secondGone.has(t.n)).map((t) => ({ id: 7000 + t.n, movieId: 5000 + t.n })) }));
+    r.delete('/queue/bulk', async () => ({}));
+    r.put<{ Body: { movieIds: number[]; monitored?: boolean } }>('/movie/editor', async (req) => {
+      for (const id of req.body.movieIds) secondUnmonitored[req.body.monitored ? 'delete' : 'add'](id - 5000);
+      return [];
+    });
+    r.delete<{ Params: { id: string } }>('/moviefile/:id', async (req, reply) => (secondFiles.delete(Number(req.params.id) - 9000) ? {} : reply.code(404).send({ message: 'Movie file not found' })));
+    r.delete<{ Params: { id: string } }>('/movie/:id', async (req) => {
+      secondGone.add(Number(req.params.id) - 5000);
+      return {};
+    });
+    r.post('/command', async (_req, reply) => reply.code(201).send({ status: 'queued' }));
+    // For tests: the file's there, or not.
+    r.post<{ Params: { n: string } }>('/__test/file/:n', async (req) => {
+      secondFiles.set(Number(req.params.n), 3 * GB);
+      return {};
+    });
+  },
+  { prefix: '/radarr2/api/v3' },
+);
+
 void app.register(
   async (r) => {
     r.addHook('onRequest', arrAuth);

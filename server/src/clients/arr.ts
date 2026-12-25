@@ -182,8 +182,8 @@ export interface ArrProfileItem {
 /** What Radarr/Sonarr's lookup returns: the title as they'd add it. */
 export type ArrLookup = Record<string, unknown> & { title: string; seasons?: Array<{ seasonNumber: number; monitored?: boolean }> };
 
-function arrRequest<T>(service: 'radarr' | 'sonarr', path: string, opts: RequestOptions = {}) {
-  const name = service === 'radarr' ? 'Radarr' : 'Sonarr';
+function arrRequest<T>(service: 'radarr' | 'radarr2' | 'sonarr', path: string, opts: RequestOptions = {}) {
+  const name = { radarr: 'Radarr', radarr2: 'Second Radarr', sonarr: 'Sonarr' }[service];
   if (!has[service]()) throw new NotConfiguredError(name);
   const svc = config[service];
   return request<T>(name, `${svc.url}/api/v3`, path, { ...opts, headers: { 'x-api-key': svc.apiKey! } });
@@ -203,6 +203,21 @@ export interface ArrHistoryRecord {
   data?: { reason?: string; size?: string | number };
 }
 const DELETIONS = { pageSize: 1000, sortKey: 'date', sortDirection: 'descending' };
+
+/** Only what deleting and cancelling need of the second Radarr. */
+export const radarr2 = {
+  queue: () => arrRequest<{ records: ArrQueueRecord[] }>('radarr2', '/queue', { query: { page: 1, pageSize: 250, includeUnknownMovieItems: false } }),
+  removeFromQueue: (ids: number[], opts: QueueRemoval) =>
+    arrRequest<void>('radarr2', '/queue/bulk', { method: 'DELETE', query: { removeFromClient: true, ...opts }, body: { ids } }),
+  /** Forget a movie (only used when it has no file). */
+  deleteMovie: (movieId: number) =>
+    arrRequest<void>('radarr2', `/movie/${movieId}`, { method: 'DELETE', query: { deleteFiles: false, addImportExclusion: false } }),
+  movieByTmdb: async (tmdbId: number) => (await arrRequest<RadarrMovie[]>('radarr2', '/movie', { query: { tmdbId } }))[0],
+  setMonitored: (movieIds: number[], monitored: boolean) =>
+    arrRequest<unknown>('radarr2', '/movie/editor', { method: 'PUT', body: { movieIds, monitored } }),
+  deleteFile: (movieFileId: number) => arrRequest<void>('radarr2', `/moviefile/${movieFileId}`, { method: 'DELETE', timeoutMs: DELETE_TIMEOUT }),
+  search: (movieIds: number[]) => arrRequest<unknown>('radarr2', '/command', { body: { name: 'MoviesSearch', movieIds } }),
+};
 
 export const radarr = {
   /** Movie files deleted, newest first (Radarr's MovieFileDeleted). */

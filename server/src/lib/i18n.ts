@@ -157,6 +157,8 @@ export const IT: Record<string, string> = {
   // Settings → Connections
   'Movie downloads, versions and audio languages': 'Download dei film, versioni e lingue audio',
   'Show downloads, versions and audio languages': 'Download delle serie TV, versioni e lingue audio',
+  'Second Radarr': 'Secondo Radarr',
+  'Second copies of movies, deleted along with the first (optional)': 'Seconde copie dei film, eliminate insieme alla prima (facoltativo)',
   'Subtitles in any language': 'Sottotitoli in qualsiasi lingua',
   'Live download speed (optional)': 'Velocità di download in tempo reale (facoltativo)',
   'Letterboxd and Metacritic scores (optional)': 'Voti di Letterboxd e Metacritic (facoltativo)',

@@ -53,6 +53,8 @@ export const config = {
     apiKey: first('SEERR_API_KEY', 'JELLYSEERR_API_KEY', 'OVERSEERR_API_KEY'),
   } satisfies ServiceConfig,
   radarr: { url: url('RADARR_URL'), apiKey: env('RADARR_API_KEY') } satisfies ServiceConfig,
+  /** A second Radarr with another copy of the same movies (1080p ones next to 4K, say): Netfish only deletes in it. */
+  radarr2: { url: url('RADARR2_URL'), apiKey: env('RADARR2_API_KEY') } satisfies ServiceConfig,
   sonarr: { url: url('SONARR_URL'), apiKey: env('SONARR_API_KEY') } satisfies ServiceConfig,
   bazarr: { url: url('BAZARR_URL'), apiKey: env('BAZARR_API_KEY') } satisfies ServiceConfig,
   qbittorrent: {
@@ -79,6 +81,7 @@ export const has = {
   jellyfin: () => Boolean(config.jellyfin.url),
   seerr: () => Boolean(config.seerr.url && config.seerr.apiKey),
   radarr: () => Boolean(config.radarr.url && config.radarr.apiKey),
+  radarr2: () => Boolean(config.radarr2.url && config.radarr2.apiKey),
   sonarr: () => Boolean(config.sonarr.url && config.sonarr.apiKey),
   bazarr: () => Boolean(config.bazarr.url && config.bazarr.apiKey),
   qbittorrent: () => Boolean(config.qbittorrent.url),

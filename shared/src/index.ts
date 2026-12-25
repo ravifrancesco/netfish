@@ -54,7 +54,7 @@ export interface AppConfig {
 
 // ---------- Connections (admin) ----------
 
-export type ServiceId = 'jellyfin' | 'seerr' | 'radarr' | 'sonarr' | 'bazarr' | 'qbittorrent' | 'mdblist' | 'trakt' | 'suggestarr';
+export type ServiceId = 'jellyfin' | 'seerr' | 'radarr' | 'radarr2' | 'sonarr' | 'bazarr' | 'qbittorrent' | 'mdblist' | 'trakt' | 'suggestarr';
 
 /** What the admin sees for one service. Secrets are never sent back, only a hint. */
 export interface ServiceConnection {

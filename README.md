@@ -137,7 +137,7 @@ The apps show the interface from your server, so most new features arrive by upd
 
 **1. Portainer → Stacks → Add stack**, name it `netfish`, paste [`docker-compose.yml`](docker-compose.yml), and **Deploy**. No variables are needed: Portainer pulls the ready-made image `ghcr.io/ravifrancesco/netfish:latest` (built by GitHub for PCs and mini PCs, amd64, and for the Raspberry Pi and other ARM boards, arm64).
 
-**2. Updating:** Portainer → Stacks → netfish → **Update the stack** with **Re-pull image** switched on (or Containers → netfish → **Recreate** with **Pull latest image**). Your settings are kept. To stay on one version, use a version tag instead of `latest`, e.g. `ghcr.io/ravifrancesco/netfish:0.9.18`.
+**2. Updating:** Portainer → Stacks → netfish → **Update the stack** with **Re-pull image** switched on (or Containers → netfish → **Recreate** with **Pull latest image**). Your settings are kept. To stay on one version, use a version tag instead of `latest`, e.g. `ghcr.io/ravifrancesco/netfish:0.9.19`.
 
 <details>
 <summary>Or build the image on your server yourself</summary>
@@ -167,7 +167,7 @@ You can also pre-fill connections from the stack (see [`.env.example`](.env.exam
 | --- | --- |
 | `NETFISH_IMAGE` | Defaults to `ghcr.io/ravifrancesco/netfish:latest`; `netfish:latest` if you built the image yourself. |
 | `JELLYFIN_URL`, `JELLYFIN_API_KEY` | API key optional: refreshes items when new subtitles arrive, and lets *Popular on this server* include people who watch in other Jellyfin apps. |
-| `SEERR_*`, `RADARR_*`, `SONARR_*`, `BAZARR_*`, `QBITTORRENT_*`, `MDBLIST_API_KEY`, `TRAKT_CLIENT_ID`, `TRAKT_CLIENT_SECRET`, `SUGGESTARR_URL`, `SUGGESTARR_API_KEY` | Same as in Settings → Connections. The Trakt account itself is linked in the app. |
+| `SEERR_*`, `RADARR_*`, `RADARR2_*`, `SONARR_*`, `BAZARR_*`, `QBITTORRENT_*`, `MDBLIST_API_KEY`, `TRAKT_CLIENT_ID`, `TRAKT_CLIENT_SECRET`, `SUGGESTARR_URL`, `SUGGESTARR_API_KEY` | Same as in Settings → Connections. The Trakt account itself is linked in the app. |
 | `MANUAL_GRABS` | Starting value for who may pick versions (`all` / `admin`). |
 | `METADATA_LANGUAGE` | Language for TMDB titles and descriptions (`en`, `es`…). |
 | `TRUST_PROXY` | `true` behind a reverse proxy. |

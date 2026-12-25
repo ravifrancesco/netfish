@@ -7,6 +7,15 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.19 (2026-12-26)
+
+**New**
+- **A second Radarr:** if you keep two copies of your movies (4K and 1080p, say) in two Radarrs, add the
+  other one in Settings → Connections → Second Radarr. Deleting a movie then deletes both copies, and
+  cancelling a request cancels both.
+
+To update: the server (pull the new image).
+
 ## 0.9.18 (2026-12-25)
 
 **New**

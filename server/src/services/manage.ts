@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Card, DiskInfo, MediaType, RemovedInfo, StopMode, StorageInfo } from '@netfish/shared';
 import type { SessionUser } from '../auth';
 import { config, has } from '../config';
-import { posterOf, radarr, sonarr, type ArrDisk, type ArrHistoryRecord, type ArrRootFolder, type RadarrMovie, type SonarrSeries } from '../clients/arr';
+import { posterOf, radarr, radarr2, sonarr, type ArrDisk, type ArrHistoryRecord, type ArrRootFolder, type RadarrMovie, type SonarrSeries } from '../clients/arr';
 import { jellyfin } from '../clients/jellyfin';
 import { seerr } from '../clients/seerr';
 import { settle } from '../lib/async';
@@ -11,7 +11,7 @@ import { MINUTE, TTLCache } from '../lib/cache';
 import { t } from '../lib/i18n';
 import { writeJson } from '../lib/storage';
 import { HttpError } from '../lib/upstream';
-import { forgetRadarrMovie, forgetSonarrSeries, radarrMovie, sonarrSeries } from './arrLookup';
+import { forgetRadarrMovie, forgetSonarrSeries, radarrMovie, secondMovie, sonarrSeries } from './arrLookup';
 import { catalog } from './catalog';
 import { allDownloads, forgetDownloads } from './downloads';
 import { episodelessShows, findInLibrary, hiddenIds, invalidateLibrary, libraryIndex, showHasEpisodes, type LibraryIndex } from './library';
@@ -81,6 +81,14 @@ function forget(mediaType: MediaType, tmdbId: number, tvdbId?: number) {
   forgetCleanup();
 }
 
+/** The second Radarr stops looking too, and forgets a movie it has no file of. */
+async function forgetSecond(second: RadarrMovie | null) {
+  if (!second || second.hasFile) return;
+  const queued = (await radarr2.queue()).records.filter((r) => r.movieId === second.id).map((r) => r.id);
+  if (queued.length) await radarr2.removeFromQueue(queued, { blocklist: false, skipRedownload: true });
+  await radarr2.deleteMovie(second.id);
+}
+
 // ---------- Stopping a download ----------
 
 async function isMine(user: SessionUser, mediaType: MediaType, tmdbId?: number, tvdbId?: number) {
@@ -108,12 +116,14 @@ export async function stopDownload(user: SessionUser, id: string, mode: StopMode
     if (mode === 'stop' && record.movieId) {
       if (item.tmdbId) forgetRadarrMovie(item.tmdbId);
       const movie = item.tmdbId ? await settle(radarrMovie(item.tmdbId), undefined) : undefined;
-      if (movie?.hasFile) {
-        // Was replacing a copy that's already there: keep that one, stop looking for better.
+      const second = item.tmdbId ? await secondMovie(item.tmdbId) : null;
+      if (movie?.hasFile || second?.hasFile) {
+        // There's a copy already (or one in the second Radarr): keep that one, stop looking for better.
         await radarr.setMonitored([record.movieId], false);
       } else {
         // Nothing on disk: take the request back, so it can be asked for again.
         await radarr.deleteMovie(record.movieId);
+        await settle(forgetSecond(second), undefined);
         await settle(forgetRequest('movie', item.tmdbId), undefined);
       }
     }
@@ -158,12 +168,14 @@ export async function cancelRequest(user: SessionUser, mediaType: MediaType, tmd
   if (mediaType === 'movie') {
     forgetRadarrMovie(tmdbId);
     const movie = has.radarr() ? await settle(radarrMovie(tmdbId), undefined) : undefined;
-    if (movie?.hasFile) throw new HttpError(409, t("It's already on disk: delete it from disk instead"));
+    const second = await secondMovie(tmdbId);
+    if (movie?.hasFile || second?.hasFile) throw new HttpError(409, t("It's already on disk: delete it from disk instead"));
     if (movie) {
       const queued = (await radarr.queue()).records.filter((r) => r.movieId === movie.id).map((r) => r.id);
       if (queued.length) await radarr.removeFromQueue(queued, stopped);
       await radarr.deleteMovie(movie.id);
     }
+    await settle(forgetSecond(second), undefined);
   } else {
     const series = has.sonarr() ? await settle(seriesFor(user, tmdbId), undefined) : undefined;
     if (series) {
@@ -179,6 +191,8 @@ export async function cancelRequest(user: SessionUser, mediaType: MediaType, tmd
 }
 
 // ---------- Deleting from disk, and getting it back ----------
+
+const fileSize = (m: RadarrMovie | null | undefined) => (m?.movieFile ? (m.movieFile.size ?? m.sizeOnDisk ?? 0) : 0);
 
 async function freshMovie(tmdbId: number) {
   forgetRadarrMovie(tmdbId);
@@ -207,12 +221,16 @@ export async function deleteFromDisk(user: SessionUser, mediaType: MediaType, tm
   const noteWatched = () => (entry ? settle(noteWatchedBeforeDelete(user, key, entry.id), undefined) : Promise.resolve(undefined));
   if (mediaType === 'movie') {
     const movie = await freshMovie(tmdbId);
-    if (!movie.movieFile) throw new HttpError(404, t("There's no file to delete"));
+    // (A second Radarr that doesn't answer stops it here: nothing is half deleted.)
+    const second = await secondMovie(tmdbId);
+    if (!movie.movieFile && !second?.movieFile) throw new HttpError(404, t("There's no file to delete"));
     await noteWatched();
-    freed = movie.movieFile.size ?? movie.sizeOnDisk ?? 0;
+    freed = fileSize(movie) + fileSize(second);
     // Unmonitored first, so Radarr doesn't download it again, even if deleting is slow or fails partway.
     await radarr.setMonitored([movie.id], false);
-    await radarr.deleteFile(movie.movieFile.id);
+    if (second) await radarr2.setMonitored([second.id], false);
+    if (movie.movieFile) await radarr.deleteFile(movie.movieFile.id);
+    if (second?.movieFile) await radarr2.deleteFile(second.movieFile.id);
     removed[key] = { mediaType, tmdbId, title: movie.title, year: movie.year, size: freed, at: new Date().toISOString(), by: user.name };
     await settle(resetSeerr('movie', tmdbId), undefined);
   } else {
@@ -260,6 +278,11 @@ export async function downloadAgain(user: SessionUser, mediaType: MediaType, tmd
     const movie = await freshMovie(tmdbId);
     await radarr.setMonitored([movie.id], true);
     await radarr.search([movie.id]);
+    const second = await settle(secondMovie(tmdbId), null);
+    if (second) {
+      await settle(radarr2.setMonitored([second.id], true), undefined);
+      await settle(radarr2.search([second.id]), undefined);
+    }
     delete removed[key];
   } else {
     const series = await freshSeries(user, tmdbId);
@@ -523,11 +546,11 @@ function sortRemoved(cards: Card[], sort: string): Card[] {
 }
 
 /** For the title page (admins): the file(s) Radarr/Sonarr have for it. */
-export function diskOf(mediaType: MediaType, managed: RadarrMovie | SonarrSeries | null | undefined): DiskInfo | undefined {
+export function diskOf(mediaType: MediaType, managed: RadarrMovie | SonarrSeries | null | undefined, second?: RadarrMovie | null): DiskInfo | undefined {
   if (!managed) return undefined;
   if (mediaType === 'movie') {
     const m = managed as RadarrMovie;
-    return m.movieFile ? { size: m.movieFile.size ?? m.sizeOnDisk ?? 0 } : undefined;
+    return m.movieFile || second?.movieFile ? { size: fileSize(m) + fileSize(second) } : undefined;
   }
   const s = managed as SonarrSeries;
   const seasons = (s.seasons ?? [])

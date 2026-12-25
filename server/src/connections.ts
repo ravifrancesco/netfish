@@ -60,6 +60,13 @@ export const SERVICES: Record<ServiceId, Meta> = {
     defaultUrl: 'http://host.docker.internal:7878',
     usesKey: true,
   },
+  radarr2: {
+    name: 'Second Radarr',
+    purpose: 'Second copies of movies, deleted along with the first (optional)',
+    keyHelp: 'Settings → General → Security → API Key',
+    defaultUrl: 'http://host.docker.internal:7879',
+    usesKey: true,
+  },
   sonarr: {
     name: 'Sonarr',
     purpose: 'Show downloads, versions and audio languages',
@@ -179,7 +186,7 @@ export function listConnections(): ServiceConnection[] {
     const value = live(id);
     return {
       id,
-      name: meta.name,
+      name: t(meta.name),
       purpose: t(meta.purpose),
       keyHelp: meta.keyHelp && t(meta.keyHelp),
       required: Boolean(meta.required),
@@ -269,13 +276,14 @@ async function probe(id: ServiceId, c: Live): Promise<ConnectionTest> {
       return { ok: true, version: status.version };
     }
     case 'radarr':
+    case 'radarr2':
     case 'sonarr': {
       if (!key) return { ok: false, error: t('Add the API key') };
       const status = await request<{ version: string; appName?: string }>(meta.name, `${c.url}/api/v3`, '/system/status', {
         headers: { 'x-api-key': key },
         timeoutMs: 6000,
       });
-      if (status.appName && status.appName.toLowerCase() !== id) return { ok: false, error: t('That address is {app}, not {name}', { app: status.appName, name: meta.name }) };
+      if (status.appName && status.appName.toLowerCase() !== id.replace('2', '')) return { ok: false, error: t('That address is {app}, not {name}', { app: status.appName, name: meta.name }) };
       return { ok: true, version: status.version };
     }
     case 'bazarr': {

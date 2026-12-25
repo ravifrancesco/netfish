@@ -16,7 +16,7 @@ import { settle } from '../lib/async';
 import { jfImage, tmdbImage } from '../lib/images';
 import { findLanguage, languageLabel } from '../lib/languages';
 import { HttpError } from '../lib/upstream';
-import { radarrMovie, sonarrSeries } from './arrLookup';
+import { radarrMovie, secondMovie, sonarrSeries } from './arrLookup';
 import { canChooseVersion } from './releases';
 import { movieNotOut, showNotOut } from './notOut';
 import { diskOf, playableIndex, removedInfo } from './manage';
@@ -138,13 +138,14 @@ export async function movieDetail(user: SessionUser, tmdbId: number): Promise<Ti
     return jellyfinDetail(user, entry.id);
   }
 
-  const [movie, downloads, mySeerrId, item, recs, managed] = await Promise.all([
+  const [movie, downloads, mySeerrId, item, recs, managed, second] = await Promise.all([
     catalog.movie(tmdbId),
     settle(allDownloads(), []),
     maybeSeerrUserId(user),
     entry ? settle(jellyfin.item(user.token, user.id, entry.id), undefined) : Promise.resolve(undefined),
     settle(catalog.recommendations('movie', tmdbId), EMPTY_PAGE),
     settle(radarrMovie(tmdbId), null),
+    user.isAdmin ? settle(secondMovie(tmdbId), null) : null,
   ]);
   const removed = await removedInfo('movie', tmdbId);
   // Back on disk: a watched mark made while it wasn't goes to Jellyfin.
@@ -184,7 +185,7 @@ export async function movieDetail(user: SessionUser, tmdbId: number): Promise<Ti
     recommendations: seerrCards(recs.results, index, progressByTitle(downloads)).slice(0, 18),
     managed: Boolean(managed),
     notOut: status === 'available' ? undefined : movieNotOut(movie, managed),
-    disk: user.isAdmin ? diskOf('movie', managed) : undefined,
+    disk: user.isAdmin ? diskOf('movie', managed, second) : undefined,
     // Back on disk: no longer "deleted".
     removed: entry ? undefined : removed,
     canManage: user.isAdmin && Boolean(managed),
