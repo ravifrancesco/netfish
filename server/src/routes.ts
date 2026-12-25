@@ -295,6 +295,14 @@ export async function apiRoutes(app: FastifyInstance) {
       return libraryPage(userOf(req), type, req.query.sort ?? 'added', int(req.query.start, 0, 0, 100000), int(req.query.limit, 60, 1, 200));
     });
 
+    // TMDB's poster, for a title Jellyfin has none for.
+    api.get<{ Params: { type: string; id: string } }>('/poster/:type/:id', async (req, reply) => {
+      const id = int(req.params.id, 0, 0, 1e9);
+      const poster = id && has.seerr() ? (await catalog.basics(req.params.type === 'tv' ? 'tv' : 'movie', id)).poster : undefined;
+      if (!poster) throw new HttpError(404, 'Not found');
+      return reply.header('cache-control', 'private, max-age=86400').redirect(poster);
+    });
+
     api.get<{ Params: { kind: string }; Querystring: { page?: string } }>('/discover/:kind', async (req) =>
       discoverPage(userOf(req), req.params.kind, int(req.query.page, 1, 1, 500)),
     );

@@ -1075,6 +1075,12 @@ p {
   object-fit: cover;
   display: block;
 }
+/* TMDB's poster, where Jellyfin's would be. */
+.card__img .card__img {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
 .card__fallback {
   font-size: 0.9rem;
 }

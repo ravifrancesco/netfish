@@ -253,6 +253,9 @@ function subtitleChoice(userId: string | undefined, item: Item): number {
   }
 }
 
+/** MOCK_NO_POSTER=1: Jellyfin has no poster for The Deep Current, and can't read Coral Kingdom's. */
+const noPoster = (t: Title, n: number) => process.env.MOCK_NO_POSTER === '1' && t.n === n;
+
 function dto(item: Item, userId?: string, full = false): Record<string, unknown> {
   const t = item.title;
   const seriesId = ids.series(t);
@@ -261,7 +264,7 @@ function dto(item: Item, userId?: string, full = false): Record<string, unknown>
       return {
         Id: item.id, Name: t.title, Type: 'Movie', ProductionYear: t.year, PremiereDate: `${t.year}-06-01T00:00:00.0000000Z`,
         Overview: t.overview, Genres: t.genres, CommunityRating: t.rating, OfficialRating: t.cert ?? 'PG-13', RunTimeTicks: full ? RUNTIME_TICKS : nominalMinutes(t) * 600_000_000,
-        ProviderIds: { Tmdb: String(t.tmdbId) }, ImageTags: { Primary: 'p1', Thumb: 't1' }, BackdropImageTags: ['b1'],
+        ProviderIds: { Tmdb: String(t.tmdbId) }, ImageTags: { ...(noPoster(t, 1) ? {} : { Primary: 'p1' }), Thumb: 't1' }, BackdropImageTags: ['b1'],
         DateCreated: date(titleAdded(t)), UserData: userDataDto(userId, item), Taglines: [],
         People: jfPeople(t),
         ...(full ? { MediaStreams: streamsFor(item), MediaSources: versionsOf(item).map((v) => ({ Id: v.id, Container: v.container, Size: SAMPLE_SIZE, Bitrate: 400_000, MediaStreams: streamsOfVersion(item, v), DefaultSubtitleStreamIndex: subtitleChoice(userId, item) })), Trickplay: TRICKPLAY(item.id) } : {}),
@@ -397,9 +400,12 @@ void app.register(
     jf.get<{ Querystring: Q }>('/Items', async (req) => {
       const q = req.query;
       // In a photo library: its albums, photos and videos (folders by name; the rest by date, as asked).
+      // Like Jellyfin: only `filters` tells folders apart, and anything that isn't a folder lists the whole library.
       const folder = q.parentId ? photoById.get(q.parentId) : undefined;
-      if (folder) {
-        let kids = childrenOf(folder.id).filter((p) => (q.isFolder === 'true' ? isPhotoFolder(p) : q.isFolder === 'false' ? !isPhotoFolder(p) : true));
+      if (folder && isPhotoFolder(folder)) {
+        const filters = q.filters?.split(',') ?? [];
+        let kids = childrenOf(folder.id).filter((p) => (filters.includes('IsFolder') ? isPhotoFolder(p) : filters.includes('IsNotFolder') ? !isPhotoFolder(p) : true));
+        if (q.mediaTypes) kids = kids.filter((p) => q.mediaTypes!.split(',').includes(p.type));
         kids = q.sortBy?.startsWith('PremiereDate') ? kids.sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '')) : kids.sort((a, b) => a.name.localeCompare(b.name));
         if (q.sortOrder === 'Descending') kids.reverse();
         const start = Number(q.startIndex ?? 0);
@@ -465,6 +471,13 @@ void app.register(
       return dto(item, req.query.userId, true);
     });
 
+    // The folders above an item, nearest first, up to its library.
+    jf.get<{ Params: { id: string } }>('/Items/:id/Ancestors', async (req) => {
+      const above = [];
+      for (let p = photoById.get(photoById.get(req.params.id)?.parentId ?? ''); p; p = photoById.get(p.parentId ?? '')) above.push(photoDto(p));
+      return above;
+    });
+
     // The person's libraries: films, shows, and the photo libraries.
     jf.get('/UserViews', async () => ({
       Items: [
@@ -517,6 +530,7 @@ void app.register(
       const item = itemsById.get(req.params.id);
       if (!item) return svg.avatar(jfPersonName(req.params.id) ?? '?');
       const t = item.title;
+      if (req.params.type === 'Primary' && noPoster(t, 2)) return reply.header('cache-control', 'no-store').code(500).send();
       if (item.kind === 'episode') return svg.still(t.title, `S${item.s} · E${item.e}`);
       if (req.params.type === 'Backdrop' || req.params.type === 'Thumb') return svg.backdrop(t.title);
       if (item.kind === 'season') return svg.poster(t.title, `SEASON ${item.s}`);

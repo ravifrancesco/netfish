@@ -188,6 +188,9 @@ export const jellyfin = {
     jfRequest<JfItemsResult>(token, '/Persons', { query }),
   item: (token: string, userId: string, itemId: string) =>
     jfRequest<JfItem>(token, `/Items/${itemId}`, { query: { userId } }),
+  /** The folders above an item, nearest first, up to its library. */
+  ancestors: (token: string, userId: string, itemId: string) =>
+    jfRequest<JfItem[]>(token, `/Items/${itemId}/Ancestors`, { query: { userId } }),
   /** The person's libraries (films, shows, photos…), each with its kind (CollectionType). */
   views: (token: string, userId: string) => jfRequest<JfItemsResult>(token, '/UserViews', { query: { userId } }),
   resume: (token: string, userId: string, limit = 16) =>

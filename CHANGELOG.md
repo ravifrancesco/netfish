@@ -7,6 +7,16 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.15 (2026-12-25)
+
+### Fixed
+- **Photos:** every picture was listed as an album too, and opening it showed the whole library. Pictures now open full screen, and only albums are listed as albums.
+- **Photos:** the back arrow in an album goes back to its library.
+- **Posters missing in Movies and Shows:** when Jellyfin has no poster for a title, or can't open it, the card shows TMDB's.
+
+### Update
+- **Server.**
+
 ## 0.9.14 (2026-12-24)
 
 ### New

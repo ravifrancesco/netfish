@@ -3,6 +3,7 @@ import type { SessionUser } from '../auth';
 import { jellyfin, ticksToSeconds, type JfItemsResult } from '../clients/jellyfin';
 import { MINUTE, TTLCache } from '../lib/cache';
 import { jfImage } from '../lib/images';
+import { HttpError } from '../lib/upstream';
 
 /** Jellyfin's libraries of photos (and home videos, which hold photos too). */
 const KINDS = new Set(['photos', 'homevideos']);
@@ -30,15 +31,18 @@ export async function photos(user: SessionUser, folderId: string | undefined, st
   if (!folderId && all.length > 1) return { folders: all, photos: [], total: 0 };
   const id = folderId ?? all[0].id;
   const fields = 'Width,Height,DateCreated,PremiereDate,ChildCount';
-  const [folder, folders, files] = await Promise.all([
+  const library = all.some((l) => l.id === id);
+  const [folder, above, folders, files] = await Promise.all([
     jellyfin.item(user.token, user.id, id),
+    // An album's own ParentId can be the folder on disk; its ancestors lead to the library.
+    library ? [] : jellyfin.ancestors(user.token, user.id, id).catch(() => []),
     start
       ? NONE
-      : jellyfin.items(user.token, { userId: user.id, parentId: id, isFolder: true, sortBy: 'SortName', fields, enableImageTypes: 'Primary', imageTypeLimit: 1 }),
+      : jellyfin.items(user.token, { userId: user.id, parentId: id, filters: 'IsFolder', sortBy: 'SortName', fields, enableImageTypes: 'Primary', imageTypeLimit: 1 }),
     jellyfin.items(user.token, {
       userId: user.id,
       parentId: id,
-      isFolder: false,
+      filters: 'IsNotFolder',
       mediaTypes: 'Photo,Video',
       sortBy: 'PremiereDate,DateCreated,SortName',
       sortOrder: 'Descending',
@@ -50,10 +54,11 @@ export async function photos(user: SessionUser, folderId: string | undefined, st
       enableUserData: false,
     }),
   ]);
-  // Up: to the folder above, within the library (above a library: the libraries, or Home).
-  const library = all.some((l) => l.id === id);
+  // Asked what's in something that isn't a folder, Jellyfin answers with the whole library.
+  if (folder.IsFolder === false) throw new HttpError(404, 'Not found');
   return {
-    folder: { id, name: folder.Name, ...(!library && folder.ParentId ? { parentId: folder.ParentId } : {}) },
+    // Up: to the folder above, within the library (above a library: the libraries, or Home).
+    folder: { id, name: folder.Name, ...(above[0] ? { parentId: above[0].Id } : {}) },
     folders: folders.Items.map((f) => ({
       id: f.Id,
       name: f.Name,

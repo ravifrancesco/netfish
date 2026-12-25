@@ -43,7 +43,8 @@ export const photoDto = (p: PhotoItem) => ({
   Type: p.type,
   IsFolder: isPhotoFolder(p),
   ...(p.type === 'Photo' || p.type === 'Video' ? { MediaType: p.type } : {}),
-  ...(p.parentId ? { ParentId: p.parentId } : {}),
+  // Right under a library, Jellyfin names the folder on disk, not the library.
+  ...(p.parentId ? { ParentId: photoById.get(p.parentId)?.type === 'CollectionFolder' ? hex(`disk-${p.parentId}`) : p.parentId } : {}),
   ...(p.collectionType ? { CollectionType: p.collectionType } : {}),
   ImageTags: { Primary: 'p1' },
   ...(p.date ? { DateCreated: p.date, PremiereDate: p.date } : {}),

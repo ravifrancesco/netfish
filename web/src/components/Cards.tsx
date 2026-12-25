@@ -9,13 +9,19 @@ import { Img, Progress, StatusChip } from './ui';
 import { t } from '../i18n';
 import { isTV } from '../lib/tv';
 
+/** Jellyfin has no poster for it, or can't give it: TMDB's, else the title. */
+function OtherPoster({ card }: { card: Card }) {
+  const name = <span className="card__fallback">{card.title}</span>;
+  return card.tmdbId ? <Img src={`/api/poster/${card.mediaType}/${card.tmdbId}`} className="card__img" fallback={name} /> : name;
+}
+
 /** `markAvailable`: say which titles are on the server (search, a person's page), where not all of them are. */
 export function PosterCard({ card, showLength, markAvailable }: { card: Card; showLength?: boolean; markAvailable?: boolean }) {
   const downloading = card.downloadProgress !== undefined && card.status !== 'available';
   return (
     <Link to={titleHref(card)} className="card" aria-label={`${card.title}${card.year ? ` (${card.year})` : ''}${card.subtitle ? `. ${card.subtitle}` : ''}`}>
       <div className="card__frame">
-        <Img src={card.poster} className="card__img" fallback={<span className="card__fallback">{card.title}</span>} />
+        <Img src={card.poster} className="card__img" fallback={<OtherPoster card={card} />} />
         <div className="card__chip">
           <StatusChip status={card.status} progress={card.downloadProgress} compact showAvailable={markAvailable} />
         </div>

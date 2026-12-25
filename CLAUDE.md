@@ -44,7 +44,7 @@ Notes for anyone (person or AI assistant) working on Netfish's code.
 - Node 22 or later. `npm install` at the root (npm workspaces).
 - Go (`brew install go`) for the Android, Mac, Windows and iPhone builds: each builds netfish-tunnel for itself.
 - `npm run dev:mock` runs the mock services, the server against them and the web dev server. Mock users: demo/demo, sam/sam, admin/admin.
-  - Mock switches: `MOCK_MORE_FRESH=1` (more well-liked titles nobody has), `MOCK_EMPTY_FIRST_SEARCH=1` (the first search finds nothing), `MOCK_FORCED` (forced subtitle tracks), `MOCK_EMPTY` (empty deleted shows).
+  - Mock switches: `MOCK_MORE_FRESH=1` (more well-liked titles nobody has), `MOCK_EMPTY_FIRST_SEARCH=1` (the first search finds nothing), `MOCK_FORCED` (forced subtitle tracks), `MOCK_EMPTY` (empty deleted shows), `MOCK_NO_POSTER=1` (Jellyfin lacks two posters).
   - Stop the mock with `pkill -f "tsx dev/mock.ts"`. Killing whatever listens on port 7700 also kills a Netfish server connected to it.
 - `npm run typecheck` checks server and web; `npm run check:i18n` lists any text without Italian (web and server).
 - **Develop against the mock** (and each service's open-source code), never against a real household's server.
