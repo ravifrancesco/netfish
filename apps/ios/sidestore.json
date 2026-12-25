@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.9.15",
+          "version": "0.9.16",
           "buildVersion": "1",
           "date": "2026-12-25",
-          "localizedDescription": "Fixed\n- Photos: every picture was listed as an album too, and opening it showed the whole library. Pictures now open full screen, and only albums are listed as albums.\n- Photos: the back arrow in an album goes back to its library.\n- Posters missing in Movies and Shows: when Jellyfin has no poster for a title, or can't open it, the card shows TMDB's.\n\nUpdate\n- Server.",
-          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.15/Netfish-ios.ipa",
-          "size": 4711737,
-          "sha256": "4d76733442bd850dc229def028d4bc34bf201b6640d3a87484fbe4f27c10d792",
+          "localizedDescription": "Fixed\n- Photos with nothing in them: when Jellyfin has no picture of a photo, only its file, Netfish shows the file. Albums without a cover show one of their photos.\n- A photo that can't be opened says so, instead of a black screen.\n\nUpdate\n- Server.",
+          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.16/Netfish-ios.ipa",
+          "size": 4711754,
+          "sha256": "a3babea52e9e98c73981a7bfbc2720c0641fec8fc640081c6c55bca0c51379f3",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.9.15",
+      "version": "0.9.16",
       "versionDate": "2026-12-25",
-      "versionDescription": "Fixed\n- Photos: every picture was listed as an album too, and opening it showed the whole library. Pictures now open full screen, and only albums are listed as albums.\n- Photos: the back arrow in an album goes back to its library.\n- Posters missing in Movies and Shows: when Jellyfin has no poster for a title, or can't open it, the card shows TMDB's.\n\nUpdate\n- Server.",
-      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.15/Netfish-ios.ipa",
-      "size": 4711737,
+      "versionDescription": "Fixed\n- Photos with nothing in them: when Jellyfin has no picture of a photo, only its file, Netfish shows the file. Albums without a cover show one of their photos.\n- A photo that can't be opened says so, instead of a black screen.\n\nUpdate\n- Server.",
+      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.16/Netfish-ios.ipa",
+      "size": 4711754,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
