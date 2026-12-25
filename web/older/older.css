@@ -30,6 +30,12 @@
   height: 100%;
 }
 /* Their own margin: 0 would undo the space css.ts gives them. */
-.photos__head .page__title {
+.photos__head * + .page__title {
   margin-left: 12px;
+}
+
+/* The guide: a programme opened out, never narrower than it was (its --w; no max() here). */
+.guide__prog.is-open {
+  min-width: var(--w, 140px);
+  max-width: 720px;
 }

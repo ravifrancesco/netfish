@@ -47,7 +47,7 @@ import { isBrowserTv } from './lib/olderTv';
 import { HttpError, UpstreamError } from './lib/upstream';
 import { discoverPage, libraryPage, search, serviceStatus } from './services/browse';
 import { screensaver } from './services/screensaver';
-import { photos } from './services/photos';
+import { photos, photosKnown } from './services/photos';
 import { allDownloads, detailsFor } from './services/downloads';
 import { homeChanged, homeFor, homesChanged } from './services/home';
 import { lookAgain, notFound } from './services/notFound';
@@ -77,7 +77,10 @@ import { serverUpdate } from './services/serverUpdate';
 import { jellyfinDetail, jellyfinSeason, movieDetail, seasonDetail, setTitleWatched, tvDetail } from './services/titles';
 import { t } from './lib/i18n';
 
-const publicUser = ({ token: _token, canDownload: _canDownload, ...user }: SessionUser): User => user;
+const publicUser = async (session: SessionUser): Promise<User> => {
+  const { token: _token, canDownload: _canDownload, ...user } = session;
+  return { ...user, photos: await photosKnown(session) };
+};
 
 function appConfig(): AppConfig {
   const arr = has.radarr() || has.sonarr();
@@ -193,7 +196,7 @@ export async function apiRoutes(app: FastifyInstance) {
       secure: req.protocol === 'https',
       maxAge: 60 * 60 * 24 * 400,
     });
-    return { user: publicUser(user), token: req.body?.returnToken ? result.AccessToken : undefined };
+    return { user: await publicUser(user), token: req.body?.returnToken ? result.AccessToken : undefined };
   });
 
   app.post('/auth/logout', async (req, reply) => {

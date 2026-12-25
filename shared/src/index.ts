@@ -14,6 +14,8 @@ export interface User {
   name: string;
   isAdmin: boolean;
   avatar?: string;
+  /** Has photos to look at (left out while the server doesn't know yet). */
+  photos?: boolean;
 }
 
 export interface LoginRequest {

@@ -3294,10 +3294,11 @@ html.is-overlay-video body,
 /* TV: the timeline chosen with the remote (left/right move along it). */
 html.is-tv .seek:focus {
   outline: none;
+  box-shadow: none;
 }
 html.is-tv .seek:focus .seek__track {
   height: 8px;
-  box-shadow: 0 0 0 3px rgba(54, 226, 198, 0.35);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
 }
 html.is-tv .seek:focus .seek__thumb {
   transform: scale(1.4);
@@ -3743,47 +3744,75 @@ html.is-ios-app .player [aria-label='Exit full screen'] {
 
 /* ---------- TV (remote control) ---------- */
 
-/* Focus is the only cursor on a TV: make it impossible to miss. */
+/* Focus is the only cursor on a TV: a white frame round pictures, buttons and menus turn white.
+   (Shadows, not outlines: older TVs draw outlines square.) */
 html.is-tv :focus {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
+  outline: none;
+  box-shadow: 0 0 0 3px #fff;
+}
+html.is-tv .btn:not(:focus) {
+  background: rgba(130, 145, 160, 0.24);
+  color: var(--text);
+}
+html.is-tv .btn--danger:not(:focus) {
+  color: var(--danger);
+}
+html.is-tv .btn:focus,
+html.is-tv .icon-btn:focus,
+html.is-tv .round-btn:focus,
+html.is-tv .tab:focus,
+html.is-tv .nav__link:focus,
+html.is-tv .menu__item:focus {
+  background: #fff;
+  color: #0a0d11;
+  box-shadow: none;
+}
+html.is-tv .btn:focus,
+html.is-tv .round-btn:focus {
+  transform: scale(1.05);
 }
 html.is-tv .card:focus,
-html.is-tv .wide__frame:focus {
-  outline: none;
+html.is-tv .person--link:focus,
+html.is-tv .guide__chan:focus,
+html.is-tv .album:focus,
+html.is-tv .nav__logo:focus {
+  box-shadow: none;
 }
-/* Tabs scroll sideways, which cuts off anything outside them: the ring fits their 4px of room. */
-html.is-tv .tab:focus {
-  outline-offset: 0;
+html.is-tv .nav__logo:focus {
+  transform: scale(1.08);
 }
-/* At the very edge of the guide: its number lights up instead. */
-html.is-tv .guide__chan:focus {
-  outline: none;
-}
-html.is-tv .guide__chan:focus .guide__name-text {
-  color: var(--accent);
-}
-/* A title in a list, cut off with "…": no room for a ring. */
-html.is-tv .big__title .name-link:focus {
-  outline: none;
-  color: var(--accent);
+/* Text on its own: no room for a frame. */
+html.is-tv .name-link:focus,
+html.is-tv .row__more:focus {
+  box-shadow: 0 3px 0 #fff;
+  border-radius: 0;
+  color: #fff;
+  text-decoration: none;
 }
 html.is-tv .card:focus .card__frame,
 html.is-tv .wide__frame:focus {
   transform: scale(1.06);
-  box-shadow: 0 0 0 3px var(--accent), var(--shadow);
-  z-index: 2;
-}
-/* People: a ring around the photo, like a poster's, not a box around the whole column. */
-html.is-tv .person--link:focus {
+  box-shadow: 0 0 0 3px #fff, var(--shadow);
   outline: none;
+  z-index: 2;
 }
 html.is-tv .person--link:focus .person__img {
   transform: scale(1.08);
-  box-shadow: 0 0 0 3px var(--accent);
+  box-shadow: 0 0 0 3px #fff;
 }
-html.is-tv .person--link:focus .person__name {
-  color: var(--accent);
+html.is-tv .person--link:focus .person__name,
+html.is-tv .guide__chan:focus .guide__name-text {
+  color: #fff;
+}
+html.is-tv .album:focus .album__img {
+  outline: none;
+  box-shadow: 0 0 0 3px #fff;
+}
+/* Photos sit side by side: the frame goes inside. */
+html.is-tv .photo:focus {
+  outline: 4px solid #fff;
+  outline-offset: -4px;
+  box-shadow: none;
 }
 html.is-tv .row__arrow,
 html.is-tv .wide__meta .icon-btn,
@@ -3791,9 +3820,6 @@ html.is-tv .player .volume,
 html.is-tv .player [aria-label='Full screen'],
 html.is-tv .player [aria-label='Exit full screen'] {
   display: none;
-}
-html.is-tv .player__controls .icon-btn:focus {
-  background: rgba(255, 255, 255, 0.18);
 }
 html.is-tv ::-webkit-scrollbar {
   display: none;
@@ -6460,4 +6486,28 @@ html.is-desktop.is-mac.is-fullscreen .channel__top {
     width: 100%;
     justify-content: flex-start;
   }
+}
+
+/* TV: the guide, rooms and round buttons, in the same white as the rest (see "TV (remote control)"). */
+html.is-tv .guide__prog:focus {
+  border-color: #fff;
+  outline: none;
+  box-shadow: 0 0 0 2px #fff;
+}
+html.is-tv .guide__chan:focus .guide__num {
+  background: #fff;
+  color: #0a0d11;
+}
+html.is-tv .round-btn:focus {
+  border-color: #fff;
+  background: #fff;
+  color: #0a0d11;
+}
+html.is-tv .together-chip:focus,
+html.is-tv .together-pill:focus,
+html.is-tv .pinpad__key:focus,
+html.is-tv .choice:focus,
+html.is-tv .input:focus,
+html.is-tv .select:focus {
+  border-color: #fff;
 }

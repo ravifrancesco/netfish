@@ -7,6 +7,22 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.18 (2026-12-25)
+
+**New**
+- **On TVs, a new highlight:** buttons and the menu turn white, and pictures get a white frame, instead
+  of the teal squares.
+
+**Fixed**
+- **The remote goes where you'd expect:** left and right stay in the row, up and down go one row at a
+  time and keep to their column, the menu bar no longer gets in the way, and coming down from the menu
+  returns to where you were.
+- **Photos is in the menu straight away**, on every device and the first time too.
+- Samsung TVs from 2020 and 2021: the Photos title lines up with its albums, and in the guide the
+  programme you're on keeps its length.
+
+To update: the server (pull the new image).
+
 ## 0.9.17 (2026-12-25)
 
 **Fixed**

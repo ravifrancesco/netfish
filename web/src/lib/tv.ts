@@ -128,8 +128,17 @@ function onScreen(el: Element, r: DOMRect): DOMRect {
   return right > left ? new DOMRect(left, r.top, right - left, r.height) : r;
 }
 
-function best(from: DOMRect, dir: Direction, list: HTMLElement[], current: Element | null) {
-  const cx = from.left + from.width / 2;
+/** The parts of the screen: the page itself, the menu bar over it, and anything else (a bar at the bottom). */
+const zoneOf = (el: Element) => (el.closest('main') ? 'main' : el.closest('.nav') ? 'nav' : 'other');
+
+/** Going up and down keeps to the column it started in, however wide the things on the way are. */
+let column: { el: Element; x: number } | undefined;
+
+/**
+ * The next thing in a direction. Left and right stay in the row. Up and down go to the nearest
+ * row, to what's closest to the column there (a short row isn't skipped for a longer one below).
+ */
+function best(from: DOMRect, dir: Direction, list: HTMLElement[], current: Element | null, x = from.left + from.width / 2) {
   const cy = from.top + from.height / 2;
   let winner: HTMLElement | undefined;
   let score = Infinity;
@@ -138,20 +147,21 @@ function best(from: DOMRect, dir: Direction, list: HTMLElement[], current: Eleme
     const r = rectOf(el);
     const ex = r.left + r.width / 2;
     const ey = r.top + r.height / 2;
-    let along: number;
-    let across: number;
+    let s: number;
     if (dir === 'left' || dir === 'right') {
-      along = dir === 'right' ? r.left - from.right : from.left - r.right;
+      const cx = from.left + from.width / 2;
+      const along = dir === 'right' ? r.left - from.right : from.left - r.right;
       if ((dir === 'right' ? ex <= cx : ex >= cx) || along < -from.width / 2) continue;
-      across = r.bottom < from.top ? from.top - r.bottom : r.top > from.bottom ? r.top - from.bottom : 0;
-      across = across * 4 + Math.abs(ey - cy) * 0.2;
+      const shared = Math.min(r.bottom, from.bottom) - Math.max(r.top, from.top);
+      if (shared < Math.min(r.height, from.height) * 0.3) continue;
+      s = Math.max(0, along) + Math.abs(ey - cy) * 0.2;
     } else {
-      along = dir === 'down' ? r.top - from.bottom : from.top - r.bottom;
+      const along = dir === 'down' ? r.top - from.bottom : from.top - r.bottom;
       if ((dir === 'down' ? ey <= cy : ey >= cy) || along < -from.height / 2) continue;
-      across = r.right < from.left ? from.left - r.right : r.left > from.right ? r.left - from.right : 0;
-      across = across * 2 + Math.abs(ex - cx) * 0.2;
+      const aside = Math.max(0, r.left - x, x - r.right);
+      // A row's "see all", off to the side, isn't a row of its own.
+      s = Math.max(0, along) + Math.min(aside, el.matches('.row__more') ? 160 : 20) + Math.abs(ex - x) * 0.02;
     }
-    const s = Math.max(0, along) + across;
     if (s < score) {
       score = s;
       winner = el;
@@ -160,16 +170,28 @@ function best(from: DOMRect, dir: Direction, list: HTMLElement[], current: Eleme
   return winner;
 }
 
+/** Where the page is going, while it's still scrolling there: the next press counts from that. */
+let scrolling: { top: number; until: number } | undefined;
+function scrollPage(top: number) {
+  const to = Math.max(0, Math.min(top, document.documentElement.scrollHeight - window.innerHeight));
+  scrolling = { top: to, until: Date.now() + 600 };
+  window.scrollTo({ top: to, behavior: 'smooth' });
+}
+
 export function focusEl(el: HTMLElement, dir?: Direction) {
   el.focus({ preventScroll: true });
   revealSideways(el);
   if (el.closest('.modal, .trailer')) return el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  // The menu bar and other bars stay where they are.
+  if (zoneOf(el) !== 'main') return;
   const r = el.getBoundingClientRect();
+  const page = scrolling && Date.now() < scrolling.until ? scrolling.top : window.scrollY;
+  const top = r.top + window.scrollY;
   // Anything that fits on the first screen: show the page from the top (the whole hero).
-  if (r.bottom + window.scrollY < window.innerHeight - 24) return window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (top + r.height < window.innerHeight - 24) return scrollPage(0);
   // Already fully on screen: stay put. Otherwise bring it to the middle.
-  const onScreen = r.top >= 72 && r.bottom <= window.innerHeight - 16;
-  if (!onScreen && dir !== 'left' && dir !== 'right') window.scrollBy({ top: r.top + r.height / 2 - window.innerHeight / 2, behavior: 'smooth' });
+  const onScreen = top - page >= 72 && top - page + r.height <= window.innerHeight - 16;
+  if (!onScreen && dir !== 'left' && dir !== 'right') scrollPage(top + r.height / 2 - window.innerHeight / 2);
   else if (!onScreen) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
@@ -222,7 +244,10 @@ function onKey(e: KeyboardEvent) {
   }
   e.preventDefault();
   const list = candidates();
-  if (!active || active === document.body) return focusFirst();
+  if (!active || active === document.body) {
+    // What had focus went away (a menu closed): back to where you were on the page.
+    return lastOnPage && list.includes(lastOnPage) ? focusEl(lastOnPage) : focusFirst();
+  }
   // A window that has just opened has focus itself: move from its title bar (down: into it, not
   // to its close button).
   const opened = active.classList.contains('modal__panel') ? active.querySelector('.modal__head') : null;
@@ -232,7 +257,12 @@ function onKey(e: KeyboardEvent) {
     : dir === 'up' || dir === 'down'
       ? onScreen(active, rectOf(active))
       : rectOf(active);
-  let next = best(from, dir, list, opened ?? active);
+  const across = dir === 'left' || dir === 'right';
+  const x = !across && column?.el === active ? column.x : from.left + from.width / 2;
+  // Within the same part of the screen first: what's fixed over the page never comes before the page.
+  const zone = zoneOf(active);
+  let next = best(from, dir, list.filter((el) => zoneOf(el) === zone), opened ?? active, x);
+  if (!next && !across) next = leaveZone(zone, dir, list, from, active, x);
   // A window with more to read than fits on the screen: up and down scroll it before leaving it.
   const body = active.closest('.modal')?.querySelector<HTMLElement>('.modal__body');
   if (body && (dir === 'up' || dir === 'down') && (!next || !body.contains(next))) {
@@ -245,7 +275,29 @@ function onKey(e: KeyboardEvent) {
   if (dir === 'up' && part && next && !part.contains(next)) {
     next = document.querySelector<HTMLElement>(part.dataset.tvUp!) ?? next;
   }
-  if (next) focusEl(next, dir);
+  if (!next) return;
+  // Off the column (a shorter row): it carries on from there.
+  const to = next.getBoundingClientRect();
+  column = across || x < to.left - 24 || x > to.right + 24 ? undefined : { el: next, x };
+  focusEl(next, dir);
+}
+
+/** The last control that had focus on the page itself. */
+let lastOnPage: HTMLElement | undefined;
+
+/** Out of a part of the screen: up from the page to the menu's own entry for it, and down again to where you were. */
+function leaveZone(zone: string, dir: Direction, list: HTMLElement[], from: DOMRect, active: Element, x: number) {
+  if (zone === 'main' && dir === 'up') {
+    const here = list.find((el) => el.matches('.nav__link.active'));
+    if (here) return here;
+  }
+  if (zone === 'nav' && dir === 'down') {
+    const inMain = list.filter((el) => zoneOf(el) === 'main');
+    const seen = inMain.filter((el) => el.getBoundingClientRect().top < window.innerHeight && el.getBoundingClientRect().bottom > 72);
+    if (lastOnPage && seen.includes(lastOnPage)) return lastOnPage;
+    return best(from, dir, seen, active, x) ?? inMain[0];
+  }
+  return best(from, dir, list, active, x);
 }
 
 /**
@@ -270,6 +322,10 @@ declare global {
 export function startTV() {
   document.documentElement.classList.add('is-tv');
   document.addEventListener('keydown', onKey);
+  document.addEventListener('focusin', (e) => {
+    const el = e.target as HTMLElement;
+    if (zoneOf(el) === 'main' && !el.closest(OVERLAYS)) lastOnPage = el;
+  });
   if (browserTV()) window.addEventListener('keydown', onRemoteKey, true);
   window.netfishBack = back;
 }

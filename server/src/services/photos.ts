@@ -2,6 +2,7 @@ import type { Photo, PhotosPage } from '@netfish/shared';
 import type { SessionUser } from '../auth';
 import { jellyfin, ticksToSeconds, type JfItemsResult } from '../clients/jellyfin';
 import { HOUR, MINUTE, TTLCache } from '../lib/cache';
+import { keptAnswers } from '../lib/kept';
 import { jfImage, JF_PREFIX } from '../lib/images';
 import { HttpError } from '../lib/upstream';
 
@@ -97,3 +98,17 @@ export async function photos(user: SessionUser, folderId: string | undefined, st
     total: files.TotalRecordCount,
   };
 }
+
+const known = keptAnswers<boolean>('photos', () => 10 * MINUTE);
+/**
+ * Whether someone has photos, for the menu: as last known, at once, and looked up again in the
+ * background. The very first time it's waited for, but not for long.
+ */
+export const photosKnown = (user: SessionUser): Promise<boolean | undefined> =>
+  Promise.race([
+    known(user.id, async () => {
+      const top = await photos(user, undefined);
+      return top.folders.length + top.photos.length > 0;
+    }),
+    new Promise<undefined>((done) => setTimeout(done, 1500, undefined)),
+  ]).catch(() => undefined);

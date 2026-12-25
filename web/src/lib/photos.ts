@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { infiniteQueryOptions, queryOptions, useQuery } from '@tanstack/react-query';
-import type { PhotosPage } from '@netfish/shared';
+import type { PhotosPage, User } from '@netfish/shared';
 import { api } from '../api';
 
 /** The top of Photos (the libraries, or what's in the only one): for the menu and Home. */
@@ -11,10 +11,11 @@ export const usePhotosTop = () => useQuery(photosTopQuery);
 export const hasPhotos = (top?: PhotosPage): top is PhotosPage => Boolean(top && (top.folders.length || top.photos.length));
 
 /**
- * Whether Photos is in the menu: as it was last time on this device until the server answers
- * (a slow Jellyfin takes seconds), so the menu doesn't change under your hand.
+ * Whether Photos is in the menu: as the server said on signing in, or as it was last time on this
+ * device, until its photos are here (a slow Jellyfin takes seconds), so the menu doesn't change
+ * under your hand.
  */
-export function usePhotosInMenu(userId: string): boolean {
+export function usePhotosInMenu({ id: userId, photos }: User): boolean {
   const top = usePhotosTop().data;
   const key = `netfish.photos.${userId}`;
   const now = top && hasPhotos(top);
@@ -28,6 +29,7 @@ export function usePhotosInMenu(userId: string): boolean {
     }
   }, [key, now]);
   if (now !== undefined) return now;
+  if (photos !== undefined) return photos;
   try {
     return localStorage.getItem(key) === '1';
   } catch {

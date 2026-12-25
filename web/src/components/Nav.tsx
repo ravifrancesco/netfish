@@ -166,7 +166,7 @@ export function Nav({ user }: { user: User }) {
   const features = useConfig().data?.features;
   const discover = Boolean(features?.discoverTab);
   // Photos, when there's a photo library: after Shows (phones find it on Home).
-  const photos = usePhotosInMenu(user.id);
+  const photos = usePhotosInMenu(user);
   const links = [LINKS[0], ...(discover ? [DISCOVER] : []), ...(features?.channels ? [CHANNELS] : []), ...LINKS.slice(1, 3), ...(photos ? [PHOTOS] : []), LINKS[3]];
   const tabs = [LINKS[0], ...(discover ? [DISCOVER] : []), ...LINKS.slice(1, 3)];
   useEffect(() => {
