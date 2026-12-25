@@ -15,7 +15,7 @@ import Fastify, { type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { DURATION_SECONDS, MEDIA_DIR, ensureMedia, subtitleVtt } from './mock/media';
 import * as svg from './mock/svg';
-import { childrenOf, isPhotoFolder, photoById, photoDto, photoLibraries, photoSvg } from './mock/photos';
+import { childrenOf, isPhotoFolder, photoById, photoDto, photoLibraries, photoSvg, type PhotoItem } from './mock/photos';
 import {
   EPISODES_PER_SEASON,
   RUNTIME_TICKS,
@@ -402,6 +402,11 @@ void app.register(
       // In a photo library: its albums, photos and videos (folders by name; the rest by date, as asked).
       // Like Jellyfin: only `filters` tells folders apart, and anything that isn't a folder lists the whole library.
       const folder = q.parentId ? photoById.get(q.parentId) : undefined;
+      if (folder && q.recursive === 'true') {
+        const below = (id: string): PhotoItem[] => childrenOf(id).flatMap((p) => (isPhotoFolder(p) ? below(p.id) : [p]));
+        const all = below(folder.id).filter((p) => !q.includeItemTypes || q.includeItemTypes.split(',').includes(p.type));
+        return { Items: all.slice(0, q.limit ? Number(q.limit) : undefined).map(photoDto), TotalRecordCount: all.length };
+      }
       if (folder && isPhotoFolder(folder)) {
         const filters = q.filters?.split(',') ?? [];
         let kids = childrenOf(folder.id).filter((p) => (filters.includes('IsFolder') ? isPhotoFolder(p) : filters.includes('IsNotFolder') ? !isPhotoFolder(p) : true));
@@ -537,6 +542,12 @@ void app.register(
       return svg.poster(t.title, String(t.year));
     };
     jf.get('/Items/:id/Images/:type', image);
+    // A photo's own file (Garden 1's can't be read).
+    jf.get<{ Params: { id: string } }>('/Items/:id/File', async (req, reply) => {
+      const photo = photoById.get(req.params.id);
+      if (!photo || photo.name === 'Garden 1') return reply.code(404).send();
+      return reply.header('content-type', 'image/svg+xml').send(photoSvg(photo));
+    });
     jf.get('/Items/:id/Images/:type/:index', image);
     jf.get<{ Params: { id: string } }>('/Users/:id/Images/Primary', async (req, reply) =>
       reply.header('content-type', 'image/svg+xml').send(svg.avatar(USERS.find((u) => u.id === req.params.id)?.name ?? '?')),

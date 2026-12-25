@@ -244,6 +244,7 @@ export default {
   'Previous photo': 'Foto precedente',
   'Next photo': 'Foto successiva',
   'No photos here yet.': 'Ancora nessuna foto qui.',
+  "This photo can't be opened.": 'Impossibile aprire questa foto.',
   '{n} item': '{n} elemento',
   '{n} items': '{n} elementi',
 } as Record<string, string>;

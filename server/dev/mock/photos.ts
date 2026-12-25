@@ -46,7 +46,8 @@ export const photoDto = (p: PhotoItem) => ({
   // Right under a library, Jellyfin names the folder on disk, not the library.
   ...(p.parentId ? { ParentId: photoById.get(p.parentId)?.type === 'CollectionFolder' ? hex(`disk-${p.parentId}`) : p.parentId } : {}),
   ...(p.collectionType ? { CollectionType: p.collectionType } : {}),
-  ImageTags: { Primary: 'p1' },
+  // MOCK_NO_PHOTOS=1: Jellyfin knows the photos and albums, with no pictures of them (only the files).
+  ImageTags: process.env.MOCK_NO_PHOTOS === '1' && p.type !== 'CollectionFolder' ? {} : { Primary: 'p1' },
   ...(p.date ? { DateCreated: p.date, PremiereDate: p.date } : {}),
   ...(p.type === 'Photo' ? (p.portrait ? { Width: 3024, Height: 4032 } : { Width: 4032, Height: 3024 }) : {}),
   ...(isPhotoFolder(p) ? { ChildCount: childrenOf(p.id).length } : {}),

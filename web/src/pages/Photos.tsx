@@ -110,6 +110,7 @@ function PhotoViewer(props: {
 }) {
   const { photos, index, slideshow, onChange, onClose, onNearEnd } = props;
   const photo = photos[index];
+  const [failed, setFailed] = useState<string>();
   const go = (step: number) => onChange((index + step + photos.length) % photos.length, slideshow);
   // Latest, for the key and timer handlers.
   const latest = useRef({ go, slideshow, index, onChange, onClose });
@@ -157,7 +158,11 @@ function PhotoViewer(props: {
         if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
       }}
     >
-      <img key={photo.id} src={photo.full ?? photo.thumb} alt={photo.name} className="photo-viewer__img" draggable={false} />
+      {failed === photo.id ? (
+        <p className="muted">{t("This photo can't be opened.")}</p>
+      ) : (
+        <img key={photo.id} src={photo.full ?? photo.thumb} alt={photo.name} className="photo-viewer__img" draggable={false} onError={() => setFailed(photo.id)} />
+      )}
       <div className="photo-viewer__bar">
         <span className="photo-viewer__text">
           <strong>{photo.name}</strong>

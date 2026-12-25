@@ -7,6 +7,15 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.16 (2026-12-25)
+
+### Fixed
+- **Photos with nothing in them:** when Jellyfin has no picture of a photo, only its file, Netfish shows the file. Albums without a cover show one of their photos.
+- **A photo that can't be opened** says so, instead of a black screen.
+
+### Update
+- **Server.**
+
 ## 0.9.15 (2026-12-25)
 
 ### Fixed
