@@ -8,6 +8,13 @@
   top: 0;
   left: 0;
 }
+/* Albums: five in a row on a TV, every cover the same height whatever the photo's shape. */
+.photos__folders {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.album__img {
+  height: 160px;
+}
 .remote__art,
 .cbreak__preview {
   position: relative;

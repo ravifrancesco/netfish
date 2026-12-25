@@ -23,6 +23,8 @@ const RECENT = 60;
 type Kept = { who: string; at: number; query: DehydratedState['queries'][number] };
 
 const isApp = () => Boolean(desktop());
+/** Photos: its first page only. */
+const photosTop = (q: Query) => q.queryKey[0] === 'photos' && q.queryKey[1] === '';
 const kind = (q: Query) => String(q.queryKey[0]);
 
 function open(): Promise<IDBDatabase> {
@@ -100,7 +102,7 @@ export function keepPages(client: QueryClient, userId: string) {
   };
   const unsubscribe = client.getQueryCache().subscribe((e) => {
     if (e.type !== 'updated' || e.action.type !== 'success') return;
-    if (!LISTS.has(kind(e.query)) && !PAGES.has(kind(e.query))) return;
+    if (!LISTS.has(kind(e.query)) && !PAGES.has(kind(e.query)) && !photosTop(e.query)) return;
     due.set(e.query.queryHash, e.query);
     timer ??= window.setTimeout(save, 1500);
   });

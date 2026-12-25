@@ -7,6 +7,16 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.17 (2026-12-25)
+
+**Fixed**
+- **Photos on Samsung TVs from 2020 and 2021:** album covers are all the same shape, so their names
+  line up. Tall photos made their album's cover stretch.
+- **Photos is in the menu as soon as the app opens**, instead of a few seconds later (from the second
+  time on).
+
+To update: the server (pull the new image).
+
 ## 0.9.16 (2026-12-25)
 
 ### Fixed

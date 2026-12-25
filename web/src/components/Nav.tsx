@@ -6,7 +6,7 @@ import type { User } from '@netfish/shared';
 import { api } from '../api';
 import { appKind, desktop } from '../lib/desktop';
 import { useConfig } from '../lib/hooks';
-import { hasPhotos, usePhotosTop } from '../lib/photos';
+import { usePhotosInMenu } from '../lib/photos';
 import { Logo } from './Logo';
 import { TogetherPill } from './Together';
 import { CastButton } from './PlayOn';
@@ -166,7 +166,7 @@ export function Nav({ user }: { user: User }) {
   const features = useConfig().data?.features;
   const discover = Boolean(features?.discoverTab);
   // Photos, when there's a photo library: after Shows (phones find it on Home).
-  const photos = hasPhotos(usePhotosTop().data);
+  const photos = usePhotosInMenu(user.id);
   const links = [LINKS[0], ...(discover ? [DISCOVER] : []), ...(features?.channels ? [CHANNELS] : []), ...LINKS.slice(1, 3), ...(photos ? [PHOTOS] : []), LINKS[3]];
   const tabs = [LINKS[0], ...(discover ? [DISCOVER] : []), ...LINKS.slice(1, 3)];
   useEffect(() => {
