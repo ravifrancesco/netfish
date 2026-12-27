@@ -56,6 +56,8 @@ export const config = {
   /** A second Radarr with another copy of the same movies (1080p ones next to 4K, say): Netfish only deletes in it. */
   radarr2: { url: url('RADARR2_URL'), apiKey: env('RADARR2_API_KEY') } satisfies ServiceConfig,
   sonarr: { url: url('SONARR_URL'), apiKey: env('SONARR_API_KEY') } satisfies ServiceConfig,
+  /** The same for shows. */
+  sonarr2: { url: url('SONARR2_URL'), apiKey: env('SONARR2_API_KEY') } satisfies ServiceConfig,
   bazarr: { url: url('BAZARR_URL'), apiKey: env('BAZARR_API_KEY') } satisfies ServiceConfig,
   qbittorrent: {
     url: url('QBITTORRENT_URL', 'QBIT_URL'),
@@ -83,6 +85,7 @@ export const has = {
   radarr: () => Boolean(config.radarr.url && config.radarr.apiKey),
   radarr2: () => Boolean(config.radarr2.url && config.radarr2.apiKey),
   sonarr: () => Boolean(config.sonarr.url && config.sonarr.apiKey),
+  sonarr2: () => Boolean(config.sonarr2.url && config.sonarr2.apiKey),
   bazarr: () => Boolean(config.bazarr.url && config.bazarr.apiKey),
   qbittorrent: () => Boolean(config.qbittorrent.url),
   trakt: () => Boolean(config.trakt.apiKey && config.trakt.password),

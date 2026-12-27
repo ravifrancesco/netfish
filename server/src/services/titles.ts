@@ -16,7 +16,7 @@ import { settle } from '../lib/async';
 import { jfImage, tmdbImage } from '../lib/images';
 import { findLanguage, languageLabel } from '../lib/languages';
 import { HttpError } from '../lib/upstream';
-import { radarrMovie, secondMovie, sonarrSeries } from './arrLookup';
+import { radarrMovie, secondMovie, secondSeries, sonarrSeries } from './arrLookup';
 import { canChooseVersion } from './releases';
 import { movieNotOut, showNotOut } from './notOut';
 import { diskOf, playableIndex, removedInfo } from './manage';
@@ -215,13 +215,14 @@ export async function tvDetail(user: SessionUser, tmdbId: number): Promise<Title
   const listed = findInLibrary(index, 'tv', tmdbId, tvdbId);
   // A show Jellyfin lists with nothing in it (deleted, its folder left behind) isn't in the library.
   const entry = listed && (await showHasEpisodes(user, listed.id)) ? listed : undefined;
-  const [downloads, mySeerrId, jfSeasons, playItem, recs, managed, series] = await Promise.all([
+  const [downloads, mySeerrId, jfSeasons, playItem, recs, managed, second, series] = await Promise.all([
     settle(allDownloads(), []),
     maybeSeerrUserId(user),
     entry ? settle(jellyfin.seasons(user.token, user.id, entry.id), EMPTY) : Promise.resolve(EMPTY),
     entry ? nextEpisode(user, entry.id) : Promise.resolve(undefined),
     settle(catalog.recommendations('tv', tmdbId), EMPTY_PAGE),
     settle(sonarrSeries(tvdbId), null),
+    user.isAdmin ? settle(secondSeries(tvdbId), null) : null,
     entry ? settle(jellyfin.item(user.token, user.id, entry.id), undefined) : Promise.resolve(undefined),
   ]);
 
@@ -276,7 +277,7 @@ export async function tvDetail(user: SessionUser, tmdbId: number): Promise<Title
     recommendations: seerrCards(recs.results, index, progressByTitle(downloads)).slice(0, 18),
     managed: Boolean(managed),
     notOut: showNotOut(tv, managed),
-    disk: user.isAdmin ? diskOf('tv', managed) : undefined,
+    disk: user.isAdmin ? diskOf('tv', managed, second) : undefined,
     // The whole show back on disk: no longer "deleted" (deleted seasons stay noted).
     removed: removed && (removed.seasons || !entry) ? removed : undefined,
     canManage: user.isAdmin && Boolean(managed),

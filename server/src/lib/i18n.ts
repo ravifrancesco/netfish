@@ -158,6 +158,8 @@ export const IT: Record<string, string> = {
   'Movie downloads, versions and audio languages': 'Download dei film, versioni e lingue audio',
   'Show downloads, versions and audio languages': 'Download delle serie TV, versioni e lingue audio',
   'Second Radarr': 'Secondo Radarr',
+  'Second Sonarr': 'Secondo Sonarr',
+  'Second copies of shows, deleted along with the first (optional)': 'Seconde copie delle serie, eliminate insieme alla prima (facoltativo)',
   'Second copies of movies, deleted along with the first (optional)': 'Seconde copie dei film, eliminate insieme alla prima (facoltativo)',
   'Subtitles in any language': 'Sottotitoli in qualsiasi lingua',
   'Live download speed (optional)': 'Velocità di download in tempo reale (facoltativo)',

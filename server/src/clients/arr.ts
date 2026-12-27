@@ -182,8 +182,8 @@ export interface ArrProfileItem {
 /** What Radarr/Sonarr's lookup returns: the title as they'd add it. */
 export type ArrLookup = Record<string, unknown> & { title: string; seasons?: Array<{ seasonNumber: number; monitored?: boolean }> };
 
-function arrRequest<T>(service: 'radarr' | 'radarr2' | 'sonarr', path: string, opts: RequestOptions = {}) {
-  const name = { radarr: 'Radarr', radarr2: 'Second Radarr', sonarr: 'Sonarr' }[service];
+function arrRequest<T>(service: 'radarr' | 'radarr2' | 'sonarr' | 'sonarr2', path: string, opts: RequestOptions = {}) {
+  const name = { radarr: 'Radarr', radarr2: 'Second Radarr', sonarr: 'Sonarr', sonarr2: 'Second Sonarr' }[service];
   if (!has[service]()) throw new NotConfiguredError(name);
   const svc = config[service];
   return request<T>(name, `${svc.url}/api/v3`, path, { ...opts, headers: { 'x-api-key': svc.apiKey! } });
@@ -264,6 +264,27 @@ export const radarr = {
   /** Gone for good: the movie and its files. */
   remove: (movieId: number) =>
     arrRequest<void>('radarr', `/movie/${movieId}`, { method: 'DELETE', query: { deleteFiles: true, addImportExclusion: false } }),
+};
+
+/** Only what deleting and cancelling need of the second Sonarr. */
+export const sonarr2 = {
+  queue: () => arrRequest<{ records: ArrQueueRecord[] }>('sonarr2', '/queue', { query: { page: 1, pageSize: 500, includeUnknownSeriesItems: false } }),
+  removeFromQueue: (ids: number[], opts: QueueRemoval) =>
+    arrRequest<void>('sonarr2', '/queue/bulk', { method: 'DELETE', query: { removeFromClient: true, ...opts }, body: { ids } }),
+  /** Forget a show (only used when it has no files). */
+  deleteSeries: (seriesId: number) =>
+    arrRequest<void>('sonarr2', `/series/${seriesId}`, { method: 'DELETE', query: { deleteFiles: false, addImportListExclusion: false } }),
+  seriesByTvdb: async (tvdbId: number) => (await arrRequest<SonarrSeries[]>('sonarr2', '/series', { query: { tvdbId } }))[0],
+  episodeFiles: (seriesId: number) => arrRequest<ArrFile[]>('sonarr2', '/episodefile', { query: { seriesId } }),
+  episodes: (seriesId: number) => arrRequest<SonarrEpisode[]>('sonarr2', '/episode', { query: { seriesId } }),
+  setEpisodesMonitored: (episodeIds: number[], monitored: boolean) =>
+    arrRequest<unknown>('sonarr2', '/episode/monitor', { method: 'PUT', body: { episodeIds, monitored } }),
+  setSeriesMonitored: (seriesIds: number[], monitored: boolean) =>
+    arrRequest<unknown>('sonarr2', '/series/editor', { method: 'PUT', body: { seriesIds, monitored } }),
+  deleteFiles: (episodeFileIds: number[]) =>
+    arrRequest<void>('sonarr2', '/episodefile/bulk', { method: 'DELETE', body: { episodeFileIds }, timeoutMs: DELETE_TIMEOUT }),
+  searchSeason: (seriesId: number, seasonNumber: number) =>
+    arrRequest<unknown>('sonarr2', '/command', { body: { name: 'SeasonSearch', seriesId, seasonNumber } }),
 };
 
 export const sonarr = {

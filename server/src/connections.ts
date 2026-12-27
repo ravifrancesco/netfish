@@ -74,6 +74,13 @@ export const SERVICES: Record<ServiceId, Meta> = {
     defaultUrl: 'http://host.docker.internal:8989',
     usesKey: true,
   },
+  sonarr2: {
+    name: 'Second Sonarr',
+    purpose: 'Second copies of shows, deleted along with the first (optional)',
+    keyHelp: 'Settings → General → Security → API Key',
+    defaultUrl: 'http://host.docker.internal:8990',
+    usesKey: true,
+  },
   bazarr: {
     name: 'Bazarr',
     purpose: 'Subtitles in any language',
@@ -277,7 +284,8 @@ async function probe(id: ServiceId, c: Live): Promise<ConnectionTest> {
     }
     case 'radarr':
     case 'radarr2':
-    case 'sonarr': {
+    case 'sonarr':
+    case 'sonarr2': {
       if (!key) return { ok: false, error: t('Add the API key') };
       const status = await request<{ version: string; appName?: string }>(meta.name, `${c.url}/api/v3`, '/system/status', {
         headers: { 'x-api-key': key },

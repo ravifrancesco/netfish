@@ -1279,6 +1279,65 @@ void app.register(
   { prefix: '/radarr2/api/v3' },
 );
 
+// The second Sonarr: 1080p copies of the shows in the library, by season (`show-season`; ids 5000 up).
+const secondSeasons = new Map<string, number>();
+setTimeout(() => {
+  for (const t of TITLES) if (t.type === 'tv') for (const s of librarySeasons(t)) secondSeasons.set(`${t.n}-${s}`, 6 * GB);
+}, 0);
+const secondShowsGone = new Set<number>();
+const secondShowOff = new Set<string>();
+void app.register(
+  async (r) => {
+    r.addHook('onRequest', arrAuth);
+    const show = (id: number) => TITLES.find((t) => t.type === 'tv' && t.n === id - 5000);
+    const seasonsOf = (t: Title) => Array.from({ length: t.seasons }, (_, i) => i + 1);
+    const withFiles = (t: Title) => seasonsOf(t).filter((s) => secondSeasons.has(`${t.n}-${s}`));
+    r.get('/system/status', async () => ({ version: '4.0.15-mock', appName: 'Sonarr' }));
+    r.get<{ Querystring: Q }>('/series', async (req) =>
+      TITLES.filter((t) => t.type === 'tv' && !secondShowsGone.has(t.n) && (withFiles(t).length || managed(t)) && (!req.query.tvdbId || t.tvdbId === Number(req.query.tvdbId))).map((t) => ({
+        id: 5000 + t.n, title: t.title, tvdbId: t.tvdbId, tmdbId: t.tmdbId, monitored: !secondShowOff.has(`${t.n}`),
+        seasons: seasonsOf(t).map((s) => ({
+          seasonNumber: s, monitored: !secondShowOff.has(`${t.n}-${s}`),
+          statistics: { episodeFileCount: secondSeasons.has(`${t.n}-${s}`) ? EPISODES_PER_SEASON : 0, sizeOnDisk: secondSeasons.get(`${t.n}-${s}`) ?? 0 },
+        })),
+        statistics: { episodeFileCount: withFiles(t).length * EPISODES_PER_SEASON, sizeOnDisk: withFiles(t).length * 6 * GB },
+      })),
+    );
+    r.get<{ Querystring: Q }>('/episodefile', async (req) => {
+      const t = show(Number(req.query.seriesId));
+      return t ? withFiles(t).map((s) => ({ id: 900000 + t.n * 100 + s, seasonNumber: s, size: 6 * GB })) : [];
+    });
+    r.get<{ Querystring: Q }>('/episode', async (req) => {
+      const t = show(Number(req.query.seriesId));
+      return t ? seasonsOf(t).flatMap((s) => Array.from({ length: EPISODES_PER_SEASON }, (_, i) => ({ id: t.n * 10000 + s * 100 + i + 1, seasonNumber: s, episodeNumber: i + 1 }))) : [];
+    });
+    r.get('/queue', async () => ({ records: [] }));
+    r.put<{ Body: { episodeIds: number[]; monitored: boolean } }>('/episode/monitor', async (req) => {
+      for (const id of req.body.episodeIds) secondShowOff[req.body.monitored ? 'delete' : 'add'](`${Math.floor(id / 10000)}-${Math.floor((id % 10000) / 100)}`);
+      return [];
+    });
+    r.put<{ Body: { seriesIds: number[]; monitored?: boolean } }>('/series/editor', async (req) => {
+      for (const id of req.body.seriesIds) secondShowOff[req.body.monitored ? 'delete' : 'add'](`${id - 5000}`);
+      return [];
+    });
+    r.delete<{ Body: { episodeFileIds: number[] } }>('/episodefile/bulk', async (req) => {
+      for (const id of req.body.episodeFileIds) secondSeasons.delete(`${Math.floor((id - 900000) / 100)}-${id % 100}`);
+      return {};
+    });
+    r.delete<{ Params: { id: string } }>('/series/:id', async (req) => {
+      secondShowsGone.add(Number(req.params.id) - 5000);
+      return {};
+    });
+    r.post('/command', async (_req, reply) => reply.code(201).send({ status: 'queued' }));
+    // For tests: a season's there.
+    r.post<{ Params: { key: string } }>('/__test/season/:key', async (req) => {
+      secondSeasons.set(req.params.key, 6 * GB);
+      return {};
+    });
+  },
+  { prefix: '/sonarr2/api/v3' },
+);
+
 void app.register(
   async (r) => {
     r.addHook('onRequest', arrAuth);

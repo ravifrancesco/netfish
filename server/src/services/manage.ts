@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Card, DiskInfo, MediaType, RemovedInfo, StopMode, StorageInfo } from '@netfish/shared';
 import type { SessionUser } from '../auth';
 import { config, has } from '../config';
-import { posterOf, radarr, radarr2, sonarr, type ArrDisk, type ArrHistoryRecord, type ArrRootFolder, type RadarrMovie, type SonarrSeries } from '../clients/arr';
+import { posterOf, radarr, radarr2, sonarr, sonarr2, type ArrDisk, type ArrHistoryRecord, type ArrRootFolder, type RadarrMovie, type SonarrSeries } from '../clients/arr';
 import { jellyfin } from '../clients/jellyfin';
 import { seerr } from '../clients/seerr';
 import { settle } from '../lib/async';
@@ -11,7 +11,7 @@ import { MINUTE, TTLCache } from '../lib/cache';
 import { t } from '../lib/i18n';
 import { writeJson } from '../lib/storage';
 import { HttpError } from '../lib/upstream';
-import { forgetRadarrMovie, forgetSonarrSeries, radarrMovie, secondMovie, sonarrSeries } from './arrLookup';
+import { forgetRadarrMovie, forgetSonarrSeries, radarrMovie, secondMovie, secondSeries, sonarrSeries } from './arrLookup';
 import { catalog } from './catalog';
 import { allDownloads, forgetDownloads } from './downloads';
 import { episodelessShows, findInLibrary, hiddenIds, invalidateLibrary, libraryIndex, showHasEpisodes, type LibraryIndex } from './library';
@@ -89,6 +89,14 @@ async function forgetSecond(second: RadarrMovie | null) {
   await radarr2.deleteMovie(second.id);
 }
 
+/** The same for a show. */
+async function forgetSecondSeries(second: SonarrSeries | null) {
+  if (!second || second.statistics?.episodeFileCount) return;
+  const queued = (await sonarr2.queue()).records.filter((r) => r.seriesId === second.id).map((r) => r.id);
+  if (queued.length) await sonarr2.removeFromQueue(queued, { blocklist: false, skipRedownload: true });
+  await sonarr2.deleteSeries(second.id);
+}
+
 // ---------- Stopping a download ----------
 
 async function isMine(user: SessionUser, mediaType: MediaType, tmdbId?: number, tvdbId?: number) {
@@ -142,10 +150,13 @@ export async function stopDownload(user: SessionUser, id: string, mode: StopMode
     const seriesId = records[0]?.seriesId;
     if (mode === 'stop' && seriesId) {
       const left = (await sonarr.queue()).records.some((r) => r.seriesId === seriesId);
-      // (Unsure what's on disk? Then nothing is forgotten.)
+      // (Unsure what's on disk, in either Sonarr? Then nothing is forgotten.)
       const files = await sonarr.episodeFiles(seriesId).catch(() => undefined);
-      if (!left && files && !files.length) {
+      forgetSonarrSeries(item.tvdbId);
+      const second = await secondSeries(item.tvdbId).catch(() => undefined);
+      if (!left && second !== undefined && files && !files.length && !second?.statistics?.episodeFileCount) {
         await sonarr.deleteSeries(seriesId);
+        await settle(forgetSecondSeries(second), undefined);
         await settle(forgetRequest('tv', item.tmdbId), undefined);
       }
     }
@@ -179,10 +190,13 @@ export async function cancelRequest(user: SessionUser, mediaType: MediaType, tmd
   } else {
     const series = has.sonarr() ? await settle(seriesFor(user, tmdbId), undefined) : undefined;
     if (series) {
-      if (series.statistics?.episodeFileCount) throw new HttpError(409, t("It's already on disk: delete it from disk instead"));
+      forgetSonarrSeries(series.tvdbId);
+      const second = await secondSeries(series.tvdbId);
+      if (series.statistics?.episodeFileCount || second?.statistics?.episodeFileCount) throw new HttpError(409, t("It's already on disk: delete it from disk instead"));
       const queued = (await sonarr.queue()).records.filter((r) => r.seriesId === series.id).map((r) => r.id);
       if (queued.length) await sonarr.removeFromQueue(queued, stopped);
       await sonarr.deleteSeries(series.id);
+      await settle(forgetSecondSeries(second), undefined);
     }
   }
   await forgetRequest(mediaType, tmdbId);
@@ -237,12 +251,18 @@ export async function deleteFromDisk(user: SessionUser, mediaType: MediaType, tm
     const series = await freshSeries(user, tmdbId);
     tvdbId = series.tvdbId;
     const files = await sonarr.episodeFiles(series.id);
-    const chosen = seasons?.length ? files.filter((f) => seasons.includes(f.seasonNumber ?? -1)) : files;
-    if (!chosen.length) throw new HttpError(404, t("There's no file to delete"));
-    if (chosen.length === files.length) await noteWatched();
-    freed = sum(chosen.map((f) => f.size));
-    const gone = [...new Set(chosen.map((f) => f.seasonNumber ?? -1))];
-    const whole = chosen.length === files.length;
+    // (As for movies: a second Sonarr that doesn't answer stops it here.)
+    const second = await secondSeries(tvdbId);
+    const files2 = second ? await sonarr2.episodeFiles(second.id) : [];
+    const episodes2 = second ? await sonarr2.episodes(second.id) : [];
+    const asked = (f: { seasonNumber?: number }) => !seasons?.length || seasons.includes(f.seasonNumber ?? -1);
+    const chosen = files.filter(asked);
+    const chosen2 = files2.filter(asked);
+    if (!chosen.length && !chosen2.length) throw new HttpError(404, t("There's no file to delete"));
+    const whole = chosen.length === files.length && chosen2.length === files2.length;
+    if (whole) await noteWatched();
+    freed = sum([...chosen, ...chosen2].map((f) => f.size));
+    const gone = [...new Set([...chosen, ...chosen2].map((f) => f.seasonNumber ?? -1))];
     // Unmonitored first, so Sonarr doesn't download them again, even if deleting is slow or fails partway.
     const episodes = await sonarr.episodes(series.id);
     await sonarr.setEpisodesMonitored(
@@ -250,7 +270,13 @@ export async function deleteFromDisk(user: SessionUser, mediaType: MediaType, tm
       false,
     );
     if (whole) await sonarr.setSeriesMonitored([series.id], false);
-    await sonarr.deleteFiles(chosen.map((f) => f.id));
+    if (second) {
+      const ids = episodes2.filter((e) => gone.includes(e.seasonNumber)).map((e) => e.id);
+      if (ids.length) await sonarr2.setEpisodesMonitored(ids, false);
+      if (whole) await sonarr2.setSeriesMonitored([second.id], false);
+    }
+    if (chosen.length) await sonarr.deleteFiles(chosen.map((f) => f.id));
+    if (chosen2.length) await sonarr2.deleteFiles(chosen2.map((f) => f.id));
     if (whole) await settle(resetSeerr('tv', tmdbId), undefined);
     const before = removed[key];
     removed[key] = {
@@ -269,6 +295,14 @@ export async function deleteFromDisk(user: SessionUser, mediaType: MediaType, tm
   await rescan(user);
   forget(mediaType, tmdbId, tvdbId);
   return { freed };
+}
+
+/** The second Sonarr gets its copies of these seasons back too. */
+async function secondAgain(seriesId: number, seasons: number[]) {
+  const ids = (await sonarr2.episodes(seriesId)).filter((e) => seasons.includes(e.seasonNumber)).map((e) => e.id);
+  if (ids.length) await sonarr2.setEpisodesMonitored(ids, true);
+  await sonarr2.setSeriesMonitored([seriesId], true);
+  for (const season of seasons) await sonarr2.searchSeason(seriesId, season);
 }
 
 export async function downloadAgain(user: SessionUser, mediaType: MediaType, tmdbId: number, seasons?: number[]) {
@@ -297,6 +331,8 @@ export async function downloadAgain(user: SessionUser, mediaType: MediaType, tmd
     );
     await sonarr.setSeriesMonitored([series.id], true);
     for (const season of wanted) await sonarr.searchSeason(series.id, season);
+    const second = await settle(secondSeries(tvdbId), null);
+    if (second) await settle(secondAgain(second.id, wanted), undefined);
     const left = (entry?.seasons ?? []).filter((s) => !wanted.includes(s));
     if (entry && left.length) removed[key] = { ...entry, seasons: left };
     else delete removed[key];
@@ -546,16 +582,25 @@ function sortRemoved(cards: Card[], sort: string): Card[] {
 }
 
 /** For the title page (admins): the file(s) Radarr/Sonarr have for it. */
-export function diskOf(mediaType: MediaType, managed: RadarrMovie | SonarrSeries | null | undefined, second?: RadarrMovie | null): DiskInfo | undefined {
+export function diskOf(mediaType: MediaType, managed: RadarrMovie | SonarrSeries | null | undefined, second?: RadarrMovie | SonarrSeries | null): DiskInfo | undefined {
   if (!managed) return undefined;
   if (mediaType === 'movie') {
     const m = managed as RadarrMovie;
-    return m.movieFile || second?.movieFile ? { size: fileSize(m) + fileSize(second) } : undefined;
+    const m2 = second as RadarrMovie | null | undefined;
+    return m.movieFile || m2?.movieFile ? { size: fileSize(m) + fileSize(m2) } : undefined;
   }
-  const s = managed as SonarrSeries;
-  const seasons = (s.seasons ?? [])
-    .filter((x) => (x.statistics?.episodeFileCount ?? 0) > 0)
-    .map((x) => ({ seasonNumber: x.seasonNumber, size: x.statistics?.sizeOnDisk ?? 0, files: x.statistics?.episodeFileCount ?? 0 }));
+  const bySeason = new Map<number, { seasonNumber: number; size: number; files: number }>();
+  for (const x of [managed, second].flatMap((s) => (s as SonarrSeries | null | undefined)?.seasons ?? [])) {
+    if (!x.statistics?.episodeFileCount) continue;
+    const had = bySeason.get(x.seasonNumber);
+    // (Both copies' sizes; as many episodes as whichever has more.)
+    bySeason.set(x.seasonNumber, {
+      seasonNumber: x.seasonNumber,
+      size: (had?.size ?? 0) + (x.statistics.sizeOnDisk ?? 0),
+      files: Math.max(had?.files ?? 0, x.statistics.episodeFileCount),
+    });
+  }
+  const seasons = [...bySeason.values()].sort((a, b) => a.seasonNumber - b.seasonNumber);
   return seasons.length ? { size: sum(seasons.map((x) => x.size)), seasons } : undefined;
 }
 

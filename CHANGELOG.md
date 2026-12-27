@@ -7,6 +7,14 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.20 (2026-12-27)
+
+**New**
+- **A second Sonarr:** the same as the second Radarr, for shows (Settings → Connections → Second Sonarr).
+  Deleting a show or a season deletes both copies, and cancelling a request cancels both.
+
+To update: the server (pull the new image).
+
 ## 0.9.19 (2026-12-26)
 
 **New**

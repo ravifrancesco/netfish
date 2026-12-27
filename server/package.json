@@ -1,6 +1,6 @@
 {
   "name": "@netfish/server",
-  "version": "0.9.19",
+  "version": "0.9.20",
   "private": true,
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/index.ts",
