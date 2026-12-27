@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.9.19",
+          "version": "0.9.20",
           "buildVersion": "1",
-          "date": "2026-12-26",
-          "localizedDescription": "New\n- A second Radarr: if you keep two copies of your movies (4K and 1080p, say) in two Radarrs, add the other one in Settings → Connections → Second Radarr. Deleting a movie then deletes both copies, and cancelling a request cancels both.\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.19/Netfish-ios.ipa",
-          "size": 4711942,
-          "sha256": "0285923aff469a34a5ac461f7a526b284eee48716df6238347f13d119d7651d0",
+          "date": "2026-12-27",
+          "localizedDescription": "New\n- A second Sonarr: the same as the second Radarr, for shows (Settings → Connections → Second Sonarr). Deleting a show or a season deletes both copies, and cancelling a request cancels both.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.20/Netfish-ios.ipa",
+          "size": 4711935,
+          "sha256": "e9f16222d6b7dd008d0605ec9f1fe4a7f4a8bac7cf8944d8dcc3fd33dc55c8d0",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.9.19",
-      "versionDate": "2026-12-26",
-      "versionDescription": "New\n- A second Radarr: if you keep two copies of your movies (4K and 1080p, say) in two Radarrs, add the other one in Settings → Connections → Second Radarr. Deleting a movie then deletes both copies, and cancelling a request cancels both.\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.19/Netfish-ios.ipa",
-      "size": 4711942,
+      "version": "0.9.20",
+      "versionDate": "2026-12-27",
+      "versionDescription": "New\n- A second Sonarr: the same as the second Radarr, for shows (Settings → Connections → Second Sonarr). Deleting a show or a season deletes both copies, and cancelling a request cancels both.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.20/Netfish-ios.ipa",
+      "size": 4711935,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
