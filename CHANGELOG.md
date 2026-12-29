@@ -7,6 +7,16 @@ Every version of Netfish, newest first. Each one says what's new, what changed a
 
 Install files for every version are on [Releases](https://github.com/ravifrancesco/netfish/releases).
 
+## 0.9.21 (2026-12-29)
+
+**Fixed**
+- **Changing the language keeps the same copy:** with a 4K and a 1080p copy of a film, changing the audio on a TV
+  or in a browser could switch to the other copy, or to the wrong track.
+- Back to a film's own language, a TV or browser plays the file as it is again.
+- The log no longer calls a film that's only repackaged "converted by the server (heavy)".
+
+To update: the server (pull the new image).
+
 ## 0.9.20 (2026-12-27)
 
 **New**

@@ -835,6 +835,8 @@ export interface PlaybackRequest {
   audioStreamIndex?: number;
   subtitleStreamIndex?: number;
   mediaSourceId?: string;
+  /** No version named: the one whose track numbers the audio and subtitle indexes are (each version counts its own). */
+  tracksOf?: string;
   maxBitrate?: number;
   /** Set false to force a remux/transcode (e.g. to switch audio track). */
   allowDirectPlay?: boolean;

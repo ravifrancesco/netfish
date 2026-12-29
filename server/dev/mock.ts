@@ -119,9 +119,14 @@ const versionsOf = (item: Item) => [
   { id: item.id, codec: 'h264', container: containerOf(item), width: 1920, height: 1080 },
   ...(item.kind === 'movie' && item.title.n === 1 ? [{ id: hex(`${item.id}-4k`), codec: 'hevc', container: 'mkv', width: 3840, height: 2160 }] : []),
 ];
-/** A version's tracks: the title's, with its own picture. */
-const streamsOfVersion = (item: Item, v: ReturnType<typeof versionsOf>[number]) =>
-  (streamsFor(item) as Array<{ Type: string; Codec?: string; DeliveryUrl?: string }>).map((x) => (x.Type === 'Video' ? { ...x, Codec: v.codec, Width: v.width, Height: v.height } : x));
+/** A version's tracks: the title's, with its own picture. The 4K file has its first two audio tracks the other way round. */
+const streamsOfVersion = (item: Item, v: ReturnType<typeof versionsOf>[number]) => {
+  const streams = streamsFor(item) as Array<{ Type: string; Index: number; Codec?: string; IsDefault?: boolean; Language?: string; DeliveryUrl?: string }>;
+  const swap = v.id !== item.id && streams.filter((x) => x.Type === 'Audio').length > 1;
+  return streams
+    .map((x) => (x.Type === 'Video' ? { ...x, Codec: v.codec, Width: v.width, Height: v.height } : swap && (x.Index === 1 || x.Index === 2) ? { ...x, Index: 3 - x.Index } : x))
+    .sort((a, b) => a.Index - b.Index);
+};
 
 function streamsFor(item: Item) {
   const t = item.title;
@@ -565,24 +570,28 @@ void app.register(
       const anyOf = (list: string | undefined, value: string) => !list || list.split(',').includes(value);
       // Like Jellyfin: no track asked for means the person's language when they don't always want the
       // default-flagged track ("Play default audio track regardless of language" off), else that one.
-      const streams = streamsFor(item) as Array<{ Type: string; Index: number; Codec?: string; IsDefault?: boolean; Language?: string }>;
       const asker = jfUser(req);
       const prefs = asker ? configOf(asker) : undefined;
-      const theirs = prefs && !prefs.PlayDefaultAudioTrack && prefs.AudioLanguagePreference
-        ? streams.find((x) => x.Type === 'Audio' && x.Language === prefs.AudioLanguagePreference)?.Index
-        : undefined;
       // Like Jellyfin: one version when the request names it (and only then the tracks asked for count), else all of them.
       const asked = typeof body.MediaSourceId === 'string' ? body.MediaSourceId.toLowerCase() : undefined;
       const named = Boolean(asked && versionsOf(item).some((v) => v.id.toLowerCase() === asked));
       const versions = versionsOf(item).filter((v) => !named || v.id.toLowerCase() === asked);
-      const audioIndex = Number((named ? body.AudioStreamIndex : undefined) ?? theirs ?? streams.find((x) => x.Type === 'Audio' && x.IsDefault)?.Index ?? 1);
-      const subIndex = Number((named ? body.SubtitleStreamIndex : undefined) ?? streams.find((x) => x.Type === 'Subtitle' && x.IsDefault)?.Index ?? -1);
-      const audioCodec = streams.find((x) => x.Index === audioIndex)?.Codec?.toLowerCase() ?? 'aac';
-      const subCodec = streams.find((x) => x.Index === subIndex)?.Codec?.toLowerCase();
       const playSessionId = crypto.randomBytes(8).toString('hex');
+      const tracksIn = (v: (typeof versions)[number]) => {
+        const streams = streamsOfVersion(item, v);
+        const theirs = prefs && !prefs.PlayDefaultAudioTrack && prefs.AudioLanguagePreference
+          ? streams.find((x) => x.Type === 'Audio' && x.Language === prefs.AudioLanguagePreference)?.Index
+          : undefined;
+        const audioIndex = Number((named ? body.AudioStreamIndex : undefined) ?? theirs ?? streams.find((x) => x.Type === 'Audio' && x.IsDefault)?.Index ?? 1);
+        const subIndex = Number((named ? body.SubtitleStreamIndex : undefined) ?? streams.find((x) => x.Type === 'Subtitle' && x.IsDefault)?.Index ?? -1);
+        const audioCodec = streams.find((x) => x.Index === audioIndex)?.Codec?.toLowerCase() ?? 'aac';
+        const subCodec = streams.find((x) => x.Index === subIndex)?.Codec?.toLowerCase();
+        return { audioIndex, subIndex, audioCodec, subCodec };
+      };
       return {
         PlaySessionId: playSessionId,
         MediaSources: versions.map((v) => {
+          const { audioIndex, subIndex, audioCodec, subCodec } = tracksIn(v);
           const videoOk = profile?.DirectPlayProfiles?.some((p) => (p as { Type?: string }).Type !== 'Audio' && anyOf(p.VideoCodec, v.codec));
           const mp4 = profile?.DirectPlayProfiles?.find((p) => (p as { Type?: string }).Type !== 'Audio' && anyOf(p.Container, v.container) && anyOf(p.VideoCodec, v.codec));
           const reasons = [
@@ -598,7 +607,7 @@ void app.register(
               ? {}
               : {
                   // Like Jellyfin 12: the id with dashes in the path.
-                  TranscodingUrl: `/videos/${dashed(item.id)}/master.m3u8?MediaSourceId=${v.id}&AudioStreamIndex=${audioIndex}&PlaySessionId=${playSessionId}&ApiKey=${jfToken(req)}&TranscodeReasons=${(reasons.length ? reasons : ['ContainerNotSupported']).join(',')}`,
+                  TranscodingUrl: `/videos/${dashed(item.id)}/master.m3u8?MediaSourceId=${v.id}&AudioStreamIndex=${audioIndex}&PlaySessionId=${playSessionId}&ApiKey=${jfToken(req)}&VideoCodec=${encodeURIComponent((profile as { TranscodingProfiles?: Array<{ VideoCodec?: string }> } | undefined)?.TranscodingProfiles?.[0]?.VideoCodec ?? 'h264')}&TranscodeReasons=${(reasons.length ? reasons : ['DirectPlayError']).join(',')}`,
                   TranscodingSubProtocol: 'hls',
                 }),
           };

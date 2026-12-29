@@ -340,6 +340,7 @@ export default function ChannelPlayer() {
         deviceProfile: useOverlay ? overlayProfile.current : buildDeviceProfile(getPrefs().maxBitrate),
         startSeconds: position(),
         audioStreamIndex: index,
+        mediaSourceId: s.mediaSourceId,
         defaultAudioOnly: !(useOverlay && appSwitchesTracks),
       })
       .then((next) => {

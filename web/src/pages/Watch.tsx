@@ -35,6 +35,8 @@ interface LoadOptions {
   audio?: number;
   subtitle?: number;
   allowDirectPlay?: boolean;
+  /** Stay on this version of the film (a 4K one and a 1080p one, say). */
+  version?: string;
   /** The Chromecast is already playing this film, from this link: follow it, don't start it again. */
   rejoin?: string;
   /** The device couldn't play what it said it could: everything converted to the plainest there is. */
@@ -368,6 +370,7 @@ function Player() {
       synced.current = false;
       togetherRef.current.setWaiting(true);
       if (sessionRef.current) report('stop');
+      const before = sessionRef.current?.itemId === itemId ? sessionRef.current : undefined;
       try {
         const casting = castingRef.current;
         if (!casting && overlayActive.current && overlay) overlayProfile.current ??= await overlay.profile();
@@ -386,6 +389,8 @@ function Player() {
           startSeconds: opts.start,
           audioStreamIndex: opts.audio,
           subtitleStreamIndex: opts.subtitle,
+          mediaSourceId: opts.version,
+          tracksOf: opts.version ? undefined : before?.mediaSourceId,
           allowDirectPlay: opts.allowDirectPlay,
         });
         sessionRef.current = s;
@@ -802,7 +807,14 @@ function Player() {
       return;
     }
     // Browsers can't switch tracks inside a file, so ask Jellyfin for a repackaged stream with that track.
-    void load({ start: video.current?.currentTime ?? 0, audio: track.index, subtitle: subtitle?.burnIn ? subtitle.index : undefined, allowDirectPlay: s?.method === 'DirectPlay' && track.default ? true : false });
+    // (The file's own default track: the file as it is again, unless this device already failed to play it.)
+    void load({
+      start: video.current?.currentTime ?? 0,
+      audio: track.index,
+      subtitle: subtitle?.burnIn ? subtitle.index : undefined,
+      version: s?.mediaSourceId,
+      allowDirectPlay: !fallbackTried.current,
+    });
   };
   const chooseSubtitle = (track?: StreamTrack) => {
     const wasBurned = subtitle?.burnIn;
@@ -814,7 +826,7 @@ function Player() {
     rememberSubtitle(track);
     if (appDraws) return; // the app's player draws every kind itself
     if (shown?.burnIn || wasBurned) {
-      void load({ start: video.current?.currentTime ?? 0, audio: audioIndex, subtitle: shown?.burnIn ? shown.index : undefined, allowDirectPlay: !shown?.burnIn });
+      void load({ start: video.current?.currentTime ?? 0, audio: audioIndex, subtitle: shown?.burnIn ? shown.index : undefined, version: s?.mediaSourceId, allowDirectPlay: !shown?.burnIn && !fallbackTried.current });
     }
   };
 

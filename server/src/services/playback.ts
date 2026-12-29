@@ -181,8 +181,30 @@ async function subtitleFor(asTheySee: Promise<JfItem | undefined>, source: JfMed
   return { subtitleStreamIndex: mine.DefaultSubtitleStreamIndex ?? -1, subtitleChosen: true };
 }
 
-/** Repackaged, not converted: what's in the way is the container or the sound, never the picture. */
-const repackaged = (reasons: string[]) => reasons.length > 0 && reasons.every((r) => /^(ContainerNotSupported|Audio|SecondaryAudio|StreamCount)/i.test(r.trim()));
+/**
+ * Repackaged, not converted: what's in the way is the container or the sound, never the picture.
+ * DirectPlayError alone: nothing is, Jellyfin was only told not to send the file as it is. The
+ * picture is kept then, if it's in a format the new stream may carry.
+ */
+function repackaged(source: JfMediaSource): boolean {
+  const reasons = reasonsOf(source);
+  if (!reasons.length || !reasons.every((r) => /^(ContainerNotSupported|Audio|SecondaryAudio|StreamCount|DirectPlayError)/i.test(r.trim()))) return false;
+  const carries = source.TranscodingUrl?.match(/[?&]VideoCodec=([^&]+)/i)?.[1];
+  const codec = pictureOf(source)?.Codec?.toLowerCase();
+  return !carries || !codec || decodeURIComponent(carries).toLowerCase().split(',').includes(codec);
+}
+
+/** The track in another version that's this one: the same language, and the same format if there is one. */
+function sameTrack(from: JfMediaSource | undefined, index: number | undefined, to: JfMediaSource | undefined): number | undefined {
+  const track = from?.MediaStreams?.find((s) => s.Index === index);
+  if (!track) return undefined;
+  const language = (s: JfMediaStream) => findLanguage(s.Language)?.code ?? s.Language;
+  const commentary = (s: JfMediaStream) => /commentary|director/i.test(`${s.Title ?? ''} ${s.DisplayTitle ?? ''}`);
+  const alike = (to?.MediaStreams ?? []).filter(
+    (s) => s.Type === track.Type && language(s) === language(track) && commentary(s) === commentary(track) && Boolean(s.IsForced) === Boolean(track.IsForced),
+  );
+  return (alike.find((s) => s.Codec === track.Codec) ?? alike.find((s) => s.IsDefault) ?? alike[0])?.Index;
+}
 
 const pictureOf = (source: JfMediaSource) => source.MediaStreams?.find((m) => m.Type === 'Video');
 const versionName = (source: JfMediaSource) => {
@@ -195,7 +217,7 @@ const versionName = (source: JfMediaSource) => {
  * converted; then the biggest picture (converted, the smallest: less work for the server).
  */
 function bestVersion(sources: JfMediaSource[], allowDirectPlay: boolean): JfMediaSource | undefined {
-  const tier = (s: JfMediaSource) => (allowDirectPlay && s.SupportsDirectPlay ? 0 : repackaged(reasonsOf(s)) || (!s.TranscodingUrl && s.SupportsDirectStream) ? 1 : 2);
+  const tier = (s: JfMediaSource) => (allowDirectPlay && s.SupportsDirectPlay ? 0 : repackaged(s) || (!s.TranscodingUrl && s.SupportsDirectStream) ? 1 : 2);
   const width = (s: JfMediaSource) => pictureOf(s)?.Width ?? 0;
   return [...sources].sort((a, b) => tier(a) - tier(b) || (tier(a) === 2 ? width(a) - width(b) : width(b) - width(a)))[0];
 }
@@ -206,6 +228,8 @@ export async function startPlayback(user: SessionUser, itemId: string, body: Pla
   // Jellyfin only applies the audio and subtitle tracks asked for when the request names the
   // version too (otherwise it quietly picks its own). The item's own version, unless one was chosen.
   let sourceId: string | undefined = body.mediaSourceId ?? itemId;
+  let audioAsked = body.audioStreamIndex;
+  let subtitleAsked = body.subtitleStreamIndex;
   const ask = (audioStreamIndex: number | undefined) =>
     jellyfin.playbackInfo(user.token, itemId, {
       UserId: user.id,
@@ -215,7 +239,7 @@ export async function startPlayback(user: SessionUser, itemId: string, body: Pla
       StartTimeTicks: secondsToTicks(body.startSeconds ?? 0),
       AudioStreamIndex: audioStreamIndex,
       // -1 = none: never let Jellyfin pick picture subtitles on its own (burning them in re-encodes the whole film).
-      SubtitleStreamIndex: body.subtitleStreamIndex ?? -1,
+      SubtitleStreamIndex: subtitleAsked ?? -1,
       MediaSourceId: sourceId,
       EnableDirectPlay: allowDirectPlay,
       EnableDirectStream: true,
@@ -227,7 +251,17 @@ export async function startPlayback(user: SessionUser, itemId: string, body: Pla
   // What Jellyfin would show this person (their subtitle settings, and what it remembers per show):
   // the item as they see it. (The request above says "none", so it never burns subtitles in itself.)
   const asTheySee = settle(jellyfin.item(user.token, user.id, itemId), undefined);
-  let info = await ask(body.audioStreamIndex);
+  // The tracks asked for, by the numbers they have in the version that will play.
+  const askedIn = async (id: string) => {
+    if (body.mediaSourceId || !body.tracksOf || body.tracksOf === id) return [body.audioStreamIndex, body.subtitleStreamIndex];
+    const versions = (await asTheySee)?.MediaSources ?? [];
+    const from = versions.find((s) => s.Id === body.tracksOf);
+    const to = versions.find((s) => s.Id === id);
+    const burnIn = body.subtitleStreamIndex;
+    return [sameTrack(from, body.audioStreamIndex, to), burnIn === undefined || burnIn < 0 ? burnIn : sameTrack(from, burnIn, to)];
+  };
+  [audioAsked, subtitleAsked] = await askedIn(sourceId);
+  let info = await ask(audioAsked);
   if (info.ErrorCode) throw new HttpError(415, t("Jellyfin can't play this here ({code})", { code: info.ErrorCode }));
   let source = info.MediaSources.find((s) => s.Id === sourceId) ?? info.MediaSources[0];
   if (!source) throw new HttpError(404, t('No playable file found'));
@@ -242,7 +276,9 @@ export async function startPlayback(user: SessionUser, itemId: string, body: Pla
     const best = all && !all.ErrorCode ? bestVersion(all.MediaSources, allowDirectPlay) : undefined;
     if (best && best.Id !== source.Id) {
       sourceId = best.Id;
-      const again = await ask(body.audioStreamIndex);
+      const before = [audioAsked, subtitleAsked];
+      [audioAsked, subtitleAsked] = await askedIn(best.Id);
+      const again = await ask(audioAsked);
       const picked = again.MediaSources.find((s) => s.Id === best.Id);
       if (!again.ErrorCode && picked) {
         info = again;
@@ -250,12 +286,13 @@ export async function startPlayback(user: SessionUser, itemId: string, body: Pla
         version = versionName(picked);
       } else {
         sourceId = ids;
+        [audioAsked, subtitleAsked] = before;
       }
     }
   }
 
   // Nobody chose an audio track and the default one needs converting: try a same-language track that plays as-is.
-  if (body.audioStreamIndex === undefined && !(allowDirectPlay && source.SupportsDirectPlay) && reasonsOf(source).some((r) => /^Audio/i.test(r))) {
+  if (audioAsked === undefined && !(allowDirectPlay && source.SupportsDirectPlay) && reasonsOf(source).some((r) => /^Audio/i.test(r))) {
     const better = playableAudioAlternative(source.MediaStreams ?? [], source.DefaultAudioStreamIndex, profileAudio(body.deviceProfile));
     if (better) {
       const retry = await ask(better.Index);
@@ -269,7 +306,7 @@ export async function startPlayback(user: SessionUser, itemId: string, body: Pla
 
   // The file as it is, but this player only plays its default audio track and the person's
   // language (or their pick) is another one: Jellyfin repackages it with that track instead.
-  const chosenAudio = body.audioStreamIndex ?? source.DefaultAudioStreamIndex;
+  const chosenAudio = audioAsked ?? source.DefaultAudioStreamIndex;
   if (body.defaultAudioOnly && allowDirectPlay && source.SupportsDirectPlay && chosenAudio !== undefined && chosenAudio !== fileDefaultAudio(source)) {
     allowDirectPlay = false;
     const retry = await ask(chosenAudio);
@@ -284,13 +321,16 @@ export async function startPlayback(user: SessionUser, itemId: string, body: Pla
 
   let method: PlaybackSession['method'];
   let url: string;
-  const reasons = reasonsOf(source);
+  // Not the device's failing: another track than the file's own, which it can't switch to by itself.
+  const reasons = reasonsOf(source).map((r) =>
+    r.trim() === 'DirectPlayError' && body.defaultAudioOnly && chosenAudio !== undefined && chosenAudio !== fileDefaultAudio(source) ? 'SecondaryAudioNotSupported' : r,
+  );
   if (allowDirectPlay && source.SupportsDirectPlay) {
     method = 'DirectPlay';
     url = proxied(`/Videos/${itemId}/stream?static=true&mediaSourceId=${source.Id}&playSessionId=${info.PlaySessionId}`);
   } else if (source.TranscodingUrl) {
     // Container/audio-only reasons mean Jellyfin copies the video and just repackages (cheap, even on a small server).
-    method = repackaged(reasons) ? 'DirectStream' : 'Transcode';
+    method = repackaged(source) ? 'DirectStream' : 'Transcode';
     url = proxied(source.TranscodingUrl);
   } else if (source.SupportsDirectStream) {
     method = 'DirectStream';
@@ -309,8 +349,8 @@ export async function startPlayback(user: SessionUser, itemId: string, body: Pla
     isHls: /\.m3u8/i.test(url),
     durationSeconds: ticksToSeconds(source.RunTimeTicks) || undefined,
     ...tracks(itemId, source),
-    audioStreamIndex: body.audioStreamIndex ?? source.DefaultAudioStreamIndex,
-    ...(await subtitleFor(asTheySee, source, body.subtitleStreamIndex)),
+    audioStreamIndex: audioAsked ?? source.DefaultAudioStreamIndex,
+    ...(await subtitleFor(asTheySee, source, subtitleAsked)),
     trickplay: trickplayOf(await asTheySee, itemId, source.Id),
     castToken: body.cast ? castToken(user, itemId) : undefined,
     transcodeReasons: reasons,
