@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.9.20",
+          "version": "0.9.21",
           "buildVersion": "1",
-          "date": "2026-12-27",
-          "localizedDescription": "New\n- A second Sonarr: the same as the second Radarr, for shows (Settings → Connections → Second Sonarr). Deleting a show or a season deletes both copies, and cancelling a request cancels both.\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.20/Netfish-ios.ipa",
-          "size": 4711935,
-          "sha256": "e9f16222d6b7dd008d0605ec9f1fe4a7f4a8bac7cf8944d8dcc3fd33dc55c8d0",
+          "date": "2026-12-29",
+          "localizedDescription": "Fixed\n- Changing the language keeps the same copy: with a 4K and a 1080p copy of a film, changing the audio on a TV or in a browser could switch to the other copy, or to the wrong track.\n- Back to a film's own language, a TV or browser plays the file as it is again.\n- The log no longer calls a film that's only repackaged \"converted by the server (heavy)\".\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.21/Netfish-ios.ipa",
+          "size": 4711929,
+          "sha256": "4e57594c92c0cb6b5d9545990b744c3ecd25d4fde833cf7de030ef161c0b3812",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.9.20",
-      "versionDate": "2026-12-27",
-      "versionDescription": "New\n- A second Sonarr: the same as the second Radarr, for shows (Settings → Connections → Second Sonarr). Deleting a show or a season deletes both copies, and cancelling a request cancels both.\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.20/Netfish-ios.ipa",
-      "size": 4711935,
+      "version": "0.9.21",
+      "versionDate": "2026-12-29",
+      "versionDescription": "Fixed\n- Changing the language keeps the same copy: with a 4K and a 1080p copy of a film, changing the audio on a TV or in a browser could switch to the other copy, or to the wrong track.\n- Back to a film's own language, a TV or browser plays the file as it is again.\n- The log no longer calls a film that's only repackaged \"converted by the server (heavy)\".\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/netfish/releases/download/v0.9.21/Netfish-ios.ipa",
+      "size": 4711929,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
